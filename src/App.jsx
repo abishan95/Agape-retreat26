@@ -6,1175 +6,772 @@ import {
   getDoc,
   getDocs,
   addDoc,
-  setDoc,
   updateDoc,
+  deleteDoc,
   query,
+  where,
   orderBy,
   onSnapshot,
   serverTimestamp,
 } from "firebase/firestore";
 import {
-  Home,
-  Music,
-  HeartHandshake,
-  MessageCircle,
-  Bell,
-  ShieldCheck,
+  Phone,
+  LogOut,
   Bus,
   MapPin,
-  Phone,
-  BedDouble,
+  UserCheck,
+  Home,
   Trophy,
-  Download,
-  LogOut,
-  Send,
-  FileText,
-  Search,
-  Sparkles,
+  Music,
   Calendar,
-  PlusCircle,
+  Utensils,
+  MessageSquare,
+  ShieldCheck,
+  Search,
+  Send,
+  Plus,
+  Trash2,
   CheckCircle2,
+  Clock,
+  Sparkles,
   Users,
 } from "lucide-react";
 
-// Built-in fallback so your Admin number works immediately even before Firestore is populated
 const FALLBACK_USERS = {
   "9578811268": {
-    Name: "Abishail",
+    Name: "Abishan",
     "Phone Number": "9578811268",
     Gender: "Male",
-    Category: "Campus",
-    "Bus Number": "Bus 1",
-    "Boarding Point": "Main Gate",
-    "Bus Leader": "Leader John",
-    "Room Number": "Room 101",
-    "Sports Team": "Team Agape",
+    Category: "Teen",
+    "Bus Number": "1",
+    "Boarding Point": "Blu Irs",
+    "Bus Leader": "John",
+    "Room Number": "1",
+    "Sports Team": "Tiger",
     IsAdmin: "TRUE",
   },
 };
 
 export default function App() {
-  const [user, setUser] = useState(null);
   const [phoneInput, setPhoneInput] = useState("");
-  const [loginError, setLoginError] = useState("");
-  const [loadingLogin, setLoadingLogin] = useState(false);
-  const [activeTab, setActiveTab] = useState("home");
+  const [currentUser, setCurrentUser] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [activeTab, setActiveTab] = useState("pass");
 
-  // PWA Install Prompt state
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [isInstalled, setIsInstalled] = useState(false);
-
-  // Live Firestore Data
+  // Data States
   const [attendees, setAttendees] = useState([]);
   const [songs, setSongs] = useState([]);
   const [schedule, setSchedule] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
-  const [messages, setMessages] = useState([]);
-  const [mealBookings, setMealBookings] = useState([]);
-  const [prayerMatch, setPrayerMatch] = useState(null);
-  const [songPdfUrl, setSongPdfUrl] = useState("");
+  const [mealRequests, setMealRequests] = useState([]);
 
+  // UI Filter & Input States
+  const [songSearch, setSongSearch] = useState("");
+  const [selectedSong, setSelectedSong] = useState(null);
+  const [newAnnouncement, setNewAnnouncement] = useState("");
+  const [mealNote, setMealNote] = useState("");
+  const [selectedMealSlot, setSelectedMealSlot] = useState("Day 1 - Dinner");
+
+  // Restore cached session on load
   useEffect(() => {
-    // Check saved session
-    const saved = localStorage.getItem("agape_user");
-    if (saved) {
-      setUser(JSON.parse(saved));
+    const savedUser = localStorage.getItem("agape_user");
+    if (savedUser) {
+      try {
+        setCurrentUser(JSON.parse(savedUser));
+      } catch {
+        localStorage.removeItem("agape_user");
+      }
     }
-
-    // Check if running as installed PWA
-    if (window.matchMedia("(display-mode: standalone)").matches) {
-      setIsInstalled(true);
-    }
-
-    const handleBeforeInstall = (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-    };
-    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
-    return () => window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
   }, []);
 
   // Load Firestore data once logged in
   useEffect(() => {
-    if (!user) return;
+    if (!currentUser) return;
 
-    const unsubAnnouncements = onSnapshot(
-      query(collection(db, "announcements"), orderBy("createdAt", "desc")),
-      (snap) => setAnnouncements(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-      () => {}
-    );
-
-    const unsubChat = onSnapshot(
-      query(collection(db, "group_chat"), orderBy("createdAt", "asc")),
-      (snap) => setMessages(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-      () => {}
-    );
-
-    const unsubMeals = onSnapshot(
-      collection(db, "meal_appointments"),
-      (snap) => setMealBookings(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-      () => {}
-    );
-
-    const fetchStaticCollections = async () => {
+    const fetchInitialData = async () => {
       try {
+        // Attendees
         const attSnap = await getDocs(collection(db, "attendees"));
         const attList = attSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setAttendees(attList.length ? attList : Object.values(FALLBACK_USERS));
+        if (attList.length > 0) setAttendees(attList);
 
+        // Songs
         const songSnap = await getDocs(collection(db, "songs"));
-        setSongs(songSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        const songList = songSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (songList.length > 0) setSongs(songList);
 
+        // Schedule
         const schedSnap = await getDocs(collection(db, "schedule"));
-        setSchedule(schedSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
-
-        const configSnap = await getDoc(doc(db, "config", "songbook"));
-        if (configSnap.exists()) {
-          setSongPdfUrl(configSnap.data().pdfUrl || "");
-        }
-
-        const myPhone = String(user["Phone Number"]).trim();
-        const matchSnap = await getDoc(doc(db, "prayer_matches", myPhone));
-        if (matchSnap.exists()) {
-          setPrayerMatch(matchSnap.data());
-        }
+        const schedList = schedSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (schedList.length > 0) setSchedule(schedList);
       } catch (err) {
-        setAttendees(Object.values(FALLBACK_USERS));
+        console.error("Firestore fetch error:", err);
       }
     };
 
-    fetchStaticCollections();
+    fetchInitialData();
+
+    // Real-time Announcements
+    const unsubAnn = onSnapshot(
+      collection(db, "announcements"),
+      (snapshot) => {
+        const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+        setAnnouncements(list);
+      },
+      (err) => console.error("Announcements listener error:", err)
+    );
+
+    // Real-time Meal / Prayer Matchmaking
+    const unsubMeals = onSnapshot(
+      collection(db, "meal_matches"),
+      (snapshot) => {
+        const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+        setMealRequests(list);
+      },
+      (err) => console.error("Meals listener error:", err)
+    );
+
     return () => {
-      unsubAnnouncements();
-      unsubChat();
+      unsubAnn();
       unsubMeals();
     };
-  }, [user]);
+  }, [currentUser]);
 
-  const handleInstallClick = async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === "accepted") setIsInstalled(true);
-      setDeferredPrompt(null);
-    } else {
-      alert(
-        "To install Agape:\n• Android Chrome: Tap the 3 dots (⋮) → 'Install app'\n• iPhone Safari: Tap the Share icon (□↑) → 'Add to Home Screen'"
-      );
-    }
-  };
-
+  // Handle Passwordless Phone Login
   const handleLogin = async (e) => {
     e.preventDefault();
-    const cleaned = phoneInput.replace(/\D/g, "").slice(-10);
-    if (cleaned.length < 10) {
-      setLoginError("Please enter a valid 10-digit mobile number.");
+    setErrorMsg("");
+    const cleanPhone = phoneInput.replace(/\D/g, "").slice(-10);
+
+    if (cleanPhone.length < 10) {
+      setErrorMsg("Please enter a valid 10-digit mobile number.");
       return;
     }
-    setLoadingLogin(true);
-    setLoginError("");
 
+    setLoading(true);
     try {
-      const docRef = doc(db, "attendees", cleaned);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        const userData = docSnap.data();
-        setUser(userData);
+      const userRef = doc(db, "attendees", cleanPhone);
+      const userSnap = await getDoc(userRef);
+
+      if (userSnap.exists()) {
+        const userData = userSnap.data();
+        setCurrentUser(userData);
         localStorage.setItem("agape_user", JSON.stringify(userData));
-      } else if (FALLBACK_USERS[cleaned]) {
-        setUser(FALLBACK_USERS[cleaned]);
-        localStorage.setItem("agape_user", JSON.stringify(FALLBACK_USERS[cleaned]));
+      } else if (FALLBACK_USERS[cleanPhone]) {
+        setCurrentUser(FALLBACK_USERS[cleanPhone]);
+        localStorage.setItem("agape_user", JSON.stringify(FALLBACK_USERS[cleanPhone]));
       } else {
-        setLoginError("Number not found in retreat list. Contact an admin.");
+        setErrorMsg("Number not found in retreat list. Please contact the coordinator.");
       }
     } catch (err) {
-      if (FALLBACK_USERS[cleaned]) {
-        setUser(FALLBACK_USERS[cleaned]);
-        localStorage.setItem("agape_user", JSON.stringify(FALLBACK_USERS[cleaned]));
+      console.error("Login error:", err);
+      if (FALLBACK_USERS[cleanPhone]) {
+        setCurrentUser(FALLBACK_USERS[cleanPhone]);
+        localStorage.setItem("agape_user", JSON.stringify(FALLBACK_USERS[cleanPhone]));
       } else {
-        setLoginError("Unable to connect. Check Firebase config or try demo number.");
+        setErrorMsg("Connection issue. Please check your internet and try again.");
       }
     } finally {
-      setLoadingLogin(false);
+      setLoading(false);
     }
   };
 
   const handleLogout = () => {
     localStorage.removeItem("agape_user");
-    setUser(null);
+    setCurrentUser(null);
     setPhoneInput("");
-    setActiveTab("home");
+    setActiveTab("pass");
+  };
+
+  const isAdmin =
+    String(currentUser?.IsAdmin || "").toUpperCase() === "TRUE" ||
+    currentUser?.IsAdmin === true;
+
+  // Admin: Post Announcement
+  const handlePostAnnouncement = async (e) => {
+    e.preventDefault();
+    if (!newAnnouncement.trim()) return;
+    try {
+      await addDoc(collection(db, "announcements"), {
+        text: newAnnouncement.trim(),
+        author: currentUser.Name,
+        createdAt: serverTimestamp(),
+      });
+      setNewAnnouncement("");
+    } catch (err) {
+      console.error("Error posting announcement:", err);
+    }
+  };
+
+  const handleDeleteAnnouncement = async (id) => {
+    try {
+      await deleteDoc(doc(db, "announcements", id));
+    } catch (err) {
+      console.error("Error deleting announcement:", err);
+    }
+  };
+
+  // Meal & Prayer Companion Matchmaking
+  const handleCreateMealRequest = async (e) => {
+    e.preventDefault();
+    try {
+      await addDoc(collection(db, "meal_matches"), {
+        hostName: currentUser.Name,
+        hostPhone: currentUser["Phone Number"],
+        hostCategory: currentUser.Category || "Attendee",
+        slot: selectedMealSlot,
+        note: mealNote.trim() || "Looking for a table companion!",
+        partnerName: null,
+        partnerPhone: null,
+        createdAt: serverTimestamp(),
+      });
+      setMealNote("");
+    } catch (err) {
+      console.error("Error creating meal request:", err);
+    }
+  };
+
+  const handleJoinMeal = async (item) => {
+    if (item.hostPhone === currentUser["Phone Number"]) return;
+    try {
+      await updateDoc(doc(db, "meal_matches", item.id), {
+        partnerName: currentUser.Name,
+        partnerPhone: currentUser["Phone Number"],
+      });
+    } catch (err) {
+      console.error("Error joining meal:", err);
+    }
   };
 
   // ==========================================
-  // LOGIN & ONE-CLICK INSTALL SCREEN
+  // 1. LOGIN SCREEN (WITH LOGO)
   // ==========================================
-  if (!user) {
+  if (!currentUser) {
     return (
-      <div className="min-h-screen bg-arctic text-graphite flex flex-col justify-between p-6 max-w-md mx-auto">
-        {/* One-Click Install Banner */}
-        {!isInstalled && (
-          <div className="bg-arctic shadow-neu-sm rounded-2xl p-4 flex items-center justify-between border border-white">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-arcade">
-                Yelagiri Retreat • Dec 27–29
-              </p>
-              <p className="text-sm font-semibold text-graphite">
-                Install Agape on your phone
-              </p>
-            </div>
-            <button
-              onClick={handleInstallClick}
-              className="bg-arcade text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-md flex items-center gap-1.5 active:scale-95 transition"
-            >
-              <Download className="w-4 h-4" /> Install
-            </button>
-          </div>
-        )}
-
-        {/* Main Soft-Neumorphic Login Card */}
-        <div className="bg-arctic shadow-neu rounded-3xl p-8 my-auto border border-white/80">
-          {/* Logo Placeholder Slot */}
-          <div className="w-20 h-20 mx-auto mb-5 rounded-2xl bg-arctic shadow-neu-inset flex flex-col items-center justify-center border border-graphite-soft">
-            <span className="text-[10px] font-extrabold tracking-widest text-arcade">
-              AGAPE
-            </span>
-            <span className="text-[9px] text-graphite/50 font-medium">LOGO SLOT</span>
+      <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] flex flex-col items-center justify-center p-6 font-sans">
+        <div className="w-full max-w-sm bg-[#F4F6F9] rounded-3xl p-8 shadow-[10px_10px_24px_#d8dde6,-10px_-10px_24px_#ffffff] border border-white/80 text-center">
+          {/* Agape Logo */}
+          <div className="w-24 h-24 mx-auto mb-5 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] p-2 flex items-center justify-center border border-white overflow-hidden">
+            <img
+              src="/logo.png"
+              alt="Agape Logo"
+              className="w-full h-full object-contain rounded-xl"
+            />
           </div>
 
-          <h1 className="text-3xl font-extrabold text-center tracking-tight text-graphite">
-            Agape
+          <h1 className="text-2xl font-black tracking-tight text-[#2C3038]">
+            AGAPE <span className="text-[#FF5E1A]">2026</span>
           </h1>
-          <p className="text-center text-sm text-graphite/60 mt-1 mb-8">
-            Yelagiri Church Retreat • Dec 27–29
+          <p className="text-xs font-semibold text-[#2C3038]/60 mt-1 mb-6">
+            Yelagiri Hills • Dec 27 – 29, 2026
           </p>
 
-          <form onSubmit={handleLogin} className="space-y-5">
+          <form onSubmit={handleLogin} className="space-y-4 text-left">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-graphite/70 mb-2">
-                Mobile Number
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#2C3038]/70 mb-2 ml-1">
+                Registered Mobile Number
               </label>
-              <input
-                type="tel"
-                maxLength={10}
-                placeholder="Enter 10-digit number"
-                value={phoneInput}
-                onChange={(e) => setPhoneInput(e.target.value)}
-                className="w-full px-4 py-4 rounded-2xl bg-arctic shadow-neu-inset text-graphite font-semibold text-lg tracking-wide focus:outline-none focus:ring-2 focus:ring-arcade/40"
-              />
+              <div className="relative flex items-center">
+                <Phone className="w-4 h-4 text-[#FF5E1A] absolute left-4" />
+                <input
+                  type="tel"
+                  placeholder="Enter 10-digit number"
+                  value={phoneInput}
+                  onChange={(e) => setPhoneInput(e.target.value)}
+                  className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[#F4F6F9] text-[#2C3038] font-bold text-sm shadow-[inset_5px_5px_10px_#d8dde6,inset_-5px_-5px_10px_#ffffff] focus:outline-none focus:ring-2 focus:ring-[#FF5E1A]/50"
+                />
+              </div>
             </div>
 
-            {loginError && (
-              <p className="text-xs font-semibold text-arcade text-center">
-                {loginError}
+            {errorMsg && (
+              <p className="text-xs font-semibold text-red-600 bg-red-50 px-3 py-2 rounded-xl border border-red-200">
+                {errorMsg}
               </p>
             )}
 
             <button
               type="submit"
-              disabled={loadingLogin}
-              className="w-full py-4 rounded-2xl bg-arcade text-white font-bold text-base shadow-lg shadow-arcade/30 active:scale-98 transition"
+              disabled={loading}
+              className="w-full py-3.5 rounded-2xl bg-[#FF5E1A] text-white font-extrabold text-sm tracking-wide shadow-[6px_6px_14px_rgba(255,94,26,0.35)] active:scale-[0.98] transition-all disabled:opacity-60"
             >
-              {loadingLogin ? "Verifying..." : "Enter Retreat Pass"}
+              {loading ? "Verifying Pass..." : "Enter Retreat Pass"}
             </button>
           </form>
         </div>
-
-        <p className="text-center text-xs text-graphite/40">
-          Passwordless Access • Synced with Retreat Desk
-        </p>
       </div>
     );
   }
 
-  const isAdmin = String(user.IsAdmin).toUpperCase() === "TRUE";
+  // Filter songs
+  const filteredSongs = songs.filter(
+    (s) =>
+      String(s.Title || s.title || "")
+        .toLowerCase()
+        .includes(songSearch.toLowerCase()) ||
+      String(s.Lyrics || s.lyrics || "")
+        .toLowerCase()
+        .includes(songSearch.toLowerCase())
+  );
 
+  // ==========================================
+  // 2. MAIN APP SHELL (WITH TOP BAR LOGO)
+  // ==========================================
   return (
-    <div className="min-h-screen bg-arctic text-graphite pb-28 max-w-md mx-auto relative">
-      {/* Top App Bar with Logo Placeholder */}
-      <header className="sticky top-0 z-20 bg-arctic/85 backdrop-blur-md px-5 py-4 flex items-center justify-between border-b border-graphite-soft/60">
+    <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans">
+      {/* Top Header Bar */}
+      <header className="sticky top-0 z-30 bg-[#F4F6F9]/90 backdrop-blur-md px-5 py-3.5 flex items-center justify-between border-b border-white shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-arctic shadow-neu-sm flex items-center justify-center border border-white text-[9px] font-extrabold text-arcade">
-            LOGO
+          {/* Header Logo */}
+          <div className="w-10 h-10 rounded-xl bg-[#F4F6F9] shadow-[4px_4px_8px_#d8dde6,-4px_-4px_8px_#ffffff] p-1 flex items-center justify-center border border-white overflow-hidden">
+            <img
+              src="/logo.png"
+              alt="Agape Logo"
+              className="w-full h-full object-contain rounded-lg"
+            />
           </div>
           <div>
-            <h1 className="text-lg font-extrabold leading-none text-graphite">
-              Agape
-            </h1>
-            <p className="text-[11px] font-medium text-graphite/60 mt-0.5">
-              Yelagiri • Dec 27–29
+            <div className="flex items-center gap-2">
+              <h1 className="text-base font-black tracking-tight text-[#2C3038]">
+                AGAPE <span className="text-[#FF5E1A]">2026</span>
+              </h1>
+              {isAdmin && (
+                <span className="px-2 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-[#FF5E1A]/15 text-[#FF5E1A]">
+                  Admin
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] font-semibold text-[#2C3038]/60">
+              Yelagiri Retreat • Dec 27–29
             </p>
           </div>
         </div>
+
         <button
           onClick={handleLogout}
-          title="Logout"
-          className="p-2.5 rounded-xl bg-arctic shadow-neu-sm text-graphite/70 hover:text-arcade active:shadow-neu-inset"
+          title="Log out"
+          className="p-2.5 rounded-xl bg-[#F4F6F9] shadow-[4px_4px_10px_#d8dde6,-4px_-4px_10px_#ffffff] text-[#2C3038]/70 hover:text-[#FF5E1A] active:scale-95 transition"
         >
           <LogOut className="w-4 h-4" />
         </button>
       </header>
 
-      {/* Main Content Area */}
-      <main className="p-5 space-y-6">
-        {activeTab === "home" && (
-          <HomeTab user={user} schedule={schedule} />
-        )}
-        {activeTab === "songs" && (
-          <SongsTab songs={songs} pdfUrl={songPdfUrl} />
-        )}
-        {activeTab === "appointments" && (
-          <AppointmentsTab
-            user={user}
-            attendees={attendees}
-            mealBookings={mealBookings}
-            prayerMatch={prayerMatch}
-            setPrayerMatch={setPrayerMatch}
-          />
-        )}
-        {activeTab === "chat" && (
-          <ChatTab user={user} messages={messages} />
-        )}
-        {activeTab === "alerts" && (
-          <AlertsTab announcements={announcements} />
-        )}
-        {activeTab === "admin" && isAdmin && (
-          <AdminTab
-            attendees={attendees}
-            setAttendees={setAttendees}
-            songPdfUrl={songPdfUrl}
-            setSongPdfUrl={setSongPdfUrl}
-          />
-        )}
-      </main>
-
-      {/* Floating Glassmorphic Bottom Navigation Bar */}
-      <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[94%] max-w-md z-30 rounded-3xl bg-arctic/80 backdrop-blur-xl border border-white/90 shadow-neu px-2 py-2 flex justify-around items-center">
-        <NavBtn
-          icon={Home}
-          label="Pass"
-          active={activeTab === "home"}
-          onClick={() => setActiveTab("home")}
-        />
-        <NavBtn
-          icon={Music}
-          label="Songs"
-          active={activeTab === "songs"}
-          onClick={() => setActiveTab("songs")}
-        />
-        <NavBtn
-          icon={HeartHandshake}
-          label="Meetups"
-          active={activeTab === "appointments"}
-          onClick={() => setActiveTab("appointments")}
-        />
-        <NavBtn
-          icon={MessageCircle}
-          label="Chat"
-          active={activeTab === "chat"}
-          onClick={() => setActiveTab("chat")}
-        />
-        <NavBtn
-          icon={Bell}
-          label="Alerts"
-          active={activeTab === "alerts"}
-          onClick={() => setActiveTab("alerts")}
-          badge={announcements.length > 0}
-        />
-        {isAdmin && (
-          <NavBtn
-            icon={ShieldCheck}
-            label="Admin"
-            active={activeTab === "admin"}
-            onClick={() => setActiveTab("admin")}
-          />
-        )}
-      </nav>
-    </div>
-  );
-}
-
-function NavBtn({ icon: Icon, label, active, onClick, badge }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`relative flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-all ${
-        active
-          ? "bg-arcade text-white shadow-md shadow-arcade/30 scale-105"
-          : "text-graphite/60 hover:text-graphite"
-      }`}
-    >
-      <Icon className="w-4 h-4" />
-      <span className="text-[10px] font-bold mt-1">{label}</span>
-      {badge && !active && (
-        <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-arcade" />
-      )}
-    </button>
-  );
-}
-
-// ==========================================
-// 1. HOME / PERSONALIZED PASS TAB
-// ==========================================
-function HomeTab({ user, schedule }) {
-  return (
-    <div className="space-y-5">
-      {/* Greeting Banner */}
-      <div className="bg-arctic shadow-neu rounded-3xl p-6 border border-white">
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-arcade/10 text-arcade">
-              {user.Category} • {user.Gender}
-            </span>
-            <h2 className="text-2xl font-extrabold text-graphite mt-2">
-              {user.Name}
-            </h2>
-            <p className="text-xs text-graphite/60 font-medium">
-              ID: {user["Phone Number"]}
-            </p>
-          </div>
-          <div className="text-right">
-            <span className="text-[10px] uppercase font-bold text-graphite/50 block">
-              Sports Team
-            </span>
-            <span className="inline-flex items-center gap-1 mt-1 px-3 py-1.5 rounded-xl bg-graphite text-white text-xs font-bold">
-              <Trophy className="w-3.5 h-3.5 text-arcade" />
-              {user["Sports Team"] || "TBA"}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Travel & Boarding Card */}
-      <div className="bg-arctic shadow-neu rounded-3xl p-5 border border-white space-y-4">
-        <h3 className="text-xs font-extrabold uppercase tracking-wider text-graphite/50 flex items-center gap-2">
-          <Bus className="w-4 h-4 text-arcade" /> Travel & Boarding
-        </h3>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="p-3.5 rounded-2xl bg-arctic shadow-neu-inset">
-            <p className="text-[11px] text-graphite/50 font-semibold">Bus Number</p>
-            <p className="text-base font-extrabold text-graphite mt-0.5">
-              {user["Bus Number"] || "TBA"}
-            </p>
-          </div>
-          <div className="p-3.5 rounded-2xl bg-arctic shadow-neu-inset">
-            <p className="text-[11px] text-graphite/50 font-semibold">Bus Leader</p>
-            <p className="text-base font-extrabold text-graphite mt-0.5">
-              {user["Bus Leader"] || "TBA"}
-            </p>
-          </div>
-        </div>
-        <div className="p-3.5 rounded-2xl bg-arctic shadow-neu-inset flex items-center gap-3">
-          <MapPin className="w-5 h-5 text-arcade shrink-0" />
-          <div>
-            <p className="text-[11px] text-graphite/50 font-semibold">Boarding Point</p>
-            <p className="text-sm font-bold text-graphite">
-              {user["Boarding Point"] || "TBA"}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Stay / Accommodation Card */}
-      <div className="bg-arctic shadow-neu rounded-3xl p-5 border border-white flex items-center justify-between">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-arcade/10 text-arcade flex items-center justify-center">
-            <BedDouble className="w-6 h-6" />
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-graphite/50">Room / Dormitory</p>
-            <p className="text-lg font-extrabold text-graphite">
-              {user["Room Number"] || "TBA"}
-            </p>
-          </div>
-        </div>
-        <span className="text-xs font-bold text-arcade bg-arcade/10 px-3 py-1 rounded-xl">
-          Yelagiri
-        </span>
-      </div>
-
-      {/* Schedule Preview */}
-      {schedule.length > 0 && (
-        <div className="bg-arctic shadow-neu rounded-3xl p-5 border border-white space-y-3">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-graphite/50 flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-arcade" /> Retreat Schedule
-          </h3>
-          {schedule.map((item, idx) => (
-            <div
-              key={idx}
-              className="p-3 rounded-2xl bg-arctic shadow-neu-inset flex justify-between items-center"
-            >
-              <div>
-                <p className="text-xs font-bold text-arcade">{item.Day}</p>
-                <p className="text-sm font-bold text-graphite">
-                  {item["Time Event"] || item.Event}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-graphite/60">
-                {item.Location}
+      {/* Main Content Container */}
+      <main className="max-w-md mx-auto px-5 pt-5 space-y-5">
+        {/* Live Announcements Banner */}
+        {announcements.length > 0 && (
+          <div className="p-4 rounded-2xl bg-[#2C3038] text-white shadow-lg flex items-start gap-3">
+            <Sparkles className="w-5 h-5 text-[#FF5E1A] shrink-0 mt-0.5" />
+            <div className="text-xs leading-relaxed">
+              <span className="font-extrabold uppercase tracking-wider text-[#FF5E1A] block mb-0.5">
+                Latest Update
               </span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ==========================================
-// 2. SONGS & PDF SONGBOOK TAB
-// ==========================================
-function SongsTab({ songs, pdfUrl }) {
-  const [mode, setMode] = useState("pdf");
-  const [search, setSearch] = useState("");
-  const [selectedSong, setSelectedSong] = useState(null);
-  const [fontSize, setFontSize] = useState(16);
-
-  const filtered = songs.filter((s) =>
-    String(s["Song Title"] || "")
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
-
-  return (
-    <div className="space-y-4">
-      <div className="flex p-1.5 rounded-2xl bg-arctic shadow-neu-inset">
-        <button
-          onClick={() => setMode("pdf")}
-          className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition ${
-            mode === "pdf" ? "bg-arcade text-white shadow" : "text-graphite/60"
-          }`}
-        >
-          Songbook PDF
-        </button>
-        <button
-          onClick={() => setMode("lyrics")}
-          className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition ${
-            mode === "lyrics" ? "bg-arcade text-white shadow" : "text-graphite/60"
-          }`}
-        >
-          Synced Song List
-        </button>
-      </div>
-
-      {mode === "pdf" ? (
-        <div className="bg-arctic shadow-neu rounded-3xl p-5 border border-white space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-extrabold text-graphite flex items-center gap-2">
-              <FileText className="w-5 h-5 text-arcade" /> Retreat Songbook PDF
-            </h2>
-            {pdfUrl && (
-              <a
-                href={pdfUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs font-bold bg-arcade text-white px-3 py-1.5 rounded-xl"
-              >
-                Open Fullscreen
-              </a>
-            )}
-          </div>
-          {pdfUrl ? (
-            <iframe
-              src={pdfUrl}
-              title="Retreat Songbook"
-              className="w-full h-[60vh] rounded-2xl border border-graphite-soft"
-            />
-          ) : (
-            <div className="p-8 text-center rounded-2xl bg-arctic shadow-neu-inset">
-              <FileText className="w-10 h-10 text-graphite/30 mx-auto mb-2" />
-              <p className="text-sm font-bold text-graphite">
-                Songbook PDF Not Attached Yet
-              </p>
-              <p className="text-xs text-graphite/60 mt-1">
-                Admins can paste the Google Drive / PDF link in the Admin tab to display it here.
-              </p>
-            </div>
-          )}
-        </div>
-      ) : selectedSong ? (
-        <div className="bg-arctic shadow-neu rounded-3xl p-5 border border-white space-y-4">
-          <div className="flex justify-between items-center">
-            <button
-              onClick={() => setSelectedSong(null)}
-              className="text-xs font-bold text-arcade"
-            >
-              ← Back to Songs
-            </button>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setFontSize((f) => Math.max(12, f - 2))}
-                className="px-2.5 py-1 rounded-lg bg-arctic shadow-neu-sm text-xs font-bold"
-              >
-                A-
-              </button>
-              <button
-                onClick={() => setFontSize((f) => Math.min(26, f + 2))}
-                className="px-2.5 py-1 rounded-lg bg-arctic shadow-neu-sm text-xs font-bold"
-              >
-                A+
-              </button>
+              <p className="font-medium text-white/95">{announcements[0].text}</p>
             </div>
           </div>
-          <h3 className="text-xl font-extrabold text-graphite">
-            {selectedSong["Song Title"]}
-          </h3>
-          <pre
-            style={{ fontSize: `${fontSize}px` }}
-            className="whitespace-pre-wrap font-sans leading-relaxed text-graphite/90"
-          >
-            {selectedSong["Lyrics / PDF Link"] || "Lyrics coming soon."}
-          </pre>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <div className="relative">
-            <Search className="w-4 h-4 text-graphite/40 absolute left-4 top-3.5" />
-            <input
-              type="text"
-              placeholder="Search retreat songs..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 rounded-2xl bg-arctic shadow-neu-inset text-sm focus:outline-none"
-            />
-          </div>
-          {filtered.length === 0 ? (
-            <p className="text-center text-xs text-graphite/50 py-6">
-              No songs synced from Google Sheet yet.
-            </p>
-          ) : (
-            filtered.map((song, i) => (
-              <button
-                key={i}
-                onClick={() => setSelectedSong(song)}
-                className="w-full text-left p-4 rounded-2xl bg-arctic shadow-neu-sm border border-white flex justify-between items-center"
-              >
+        )}
+
+        {/* TAB 1: MY PASS */}
+        {activeTab === "pass" && (
+          <div className="space-y-5">
+            {/* Digital Pass Card */}
+            <div className="rounded-3xl p-6 bg-[#F4F6F9] shadow-[8px_8px_20px_#d8dde6,-8px_-8px_20px_#ffffff] border border-white relative overflow-hidden">
+              <div className="flex justify-between items-start mb-4">
                 <div>
-                  <p className="font-bold text-sm text-graphite">
-                    {song["Song Title"]}
+                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#FF5E1A]">
+                    Official Retreat Pass
+                  </span>
+                  <h2 className="text-2xl font-black text-[#2C3038] mt-0.5">
+                    {currentUser.Name}
+                  </h2>
+                  <p className="text-xs font-bold text-[#2C3038]/60 mt-0.5">
+                    {currentUser.Category} • {currentUser.Gender} •{" "}
+                    {currentUser["Phone Number"]}
                   </p>
-                  <p className="text-xs text-graphite/50">{song.Language}</p>
                 </div>
-                <span className="text-xs font-bold text-arcade">View →</span>
-              </button>
-            ))
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
+                <div className="px-3 py-1.5 rounded-xl bg-[#FF5E1A] text-white text-xs font-black shadow-md">
+                  #{currentUser["Room Number"] || "TBA"}
+                </div>
+              </div>
 
-// ==========================================
-// 3. APPOINTMENTS (MEALS & PRAYER MATCHMAKING)
-// ==========================================
-function AppointmentsTab({
-  user,
-  attendees,
-  mealBookings,
-  prayerMatch,
-  setPrayerMatch,
-}) {
-  const [subTab, setSubTab] = useState("meals");
-  const [day, setDay] = useState("Dec 27");
-  const [meal, setMeal] = useState("Lunch");
-  const [partnerPhone, setPartnerPhone] = useState("");
-  const [matching, setMatching] = useState(false);
-
-  const myGender = String(user.Gender || "").toLowerCase();
-  const myCategory = String(user.Category || "").toLowerCase();
-  const myPhone = String(user["Phone Number"]).trim();
-
-  // Strict same-gender filter for meal appointments
-  const sameGenderPeers = attendees.filter(
-    (a) =>
-      String(a.Gender || "").toLowerCase() === myGender &&
-      String(a["Phone Number"]).trim() !== myPhone
-  );
-
-  const handleBookMeal = async (e) => {
-    e.preventDefault();
-    if (!partnerPhone) return;
-    const partner = sameGenderPeers.find(
-      (p) => String(p["Phone Number"]).trim() === partnerPhone
-    );
-    if (!partner) return;
-
-    await addDoc(collection(db, "meal_appointments"), {
-      day,
-      meal,
-      gender: user.Gender,
-      fromName: user.Name,
-      fromPhone: myPhone,
-      toName: partner.Name,
-      toPhone: partnerPhone,
-      createdAt: serverTimestamp(),
-    });
-    setPartnerPhone("");
-  };
-
-  // Prayer Matchmaking Algorithm:
-  // 1. Same gender only (Brother <-> Brother, Sister <-> Sister)
-  // 2. Teen <-> Teen or Campus
-  // 3. Campus <-> Teen or Campus
-  // 4. Single / Married <-> Single or Married
-  const handleFindPrayerPartner = async () => {
-    setMatching(true);
-    try {
-      const eligiblePool = sameGenderPeers.filter((candidate) => {
-        const candCat = String(candidate.Category || "").toLowerCase();
-        if (myCategory === "teen" || myCategory === "campus") {
-          return candCat === "teen" || candCat === "campus";
-        }
-        return candCat === "single" || candCat === "married";
-      });
-
-      if (eligiblePool.length === 0) {
-        alert(
-          "No eligible prayer partners available in your group yet. Once more attendees are added to the sheet, try again!"
-        );
-        setMatching(false);
-        return;
-      }
-
-      const chosen =
-        eligiblePool[Math.floor(Math.random() * eligiblePool.length)];
-      const matchData = {
-        partnerName: chosen.Name,
-        partnerPhone: chosen["Phone Number"],
-        partnerCategory: chosen.Category,
-        partnerRoom: chosen["Room Number"] || "TBA",
-        matchedAt: new Date().toISOString(),
-      };
-
-      await setDoc(doc(db, "prayer_matches", myPhone), matchData);
-      setPrayerMatch(matchData);
-    } finally {
-      setMatching(false);
-    }
-  };
-
-  const myMeals = mealBookings.filter(
-    (m) => m.fromPhone === myPhone || m.toPhone === myPhone
-  );
-
-  return (
-    <div className="space-y-5">
-      <div className="flex p-1.5 rounded-2xl bg-arctic shadow-neu-inset">
-        <button
-          onClick={() => setSubTab("meals")}
-          className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition ${
-            subTab === "meals" ? "bg-arcade text-white shadow" : "text-graphite/60"
-          }`}
-        >
-          Meal Time-Spending
-        </button>
-        <button
-          onClick={() => setSubTab("prayer")}
-          className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition ${
-            subTab === "prayer"
-              ? "bg-arcade text-white shadow"
-              : "text-graphite/60"
-          }`}
-        >
-          Prayer Matchmaking
-        </button>
-      </div>
-
-      {subTab === "meals" ? (
-        <div className="space-y-5">
-          <form
-            onSubmit={handleBookMeal}
-            className="bg-arctic shadow-neu rounded-3xl p-5 border border-white space-y-4"
-          >
-            <h3 className="text-sm font-extrabold text-graphite">
-              Book Fellowship Meal ({myGender === "male" ? "Brothers" : "Sisters"} Only)
-            </h3>
-
-            <div className="grid grid-cols-2 gap-3">
-              <select
-                value={day}
-                onChange={(e) => setDay(e.target.value)}
-                className="p-3 rounded-xl bg-arctic shadow-neu-inset text-xs font-bold"
-              >
-                <option>Dec 27</option>
-                <option>Dec 28</option>
-                <option>Dec 29</option>
-              </select>
-              <select
-                value={meal}
-                onChange={(e) => setMeal(e.target.value)}
-                className="p-3 rounded-xl bg-arctic shadow-neu-inset text-xs font-bold"
-              >
-                <option>Breakfast</option>
-                <option>Lunch</option>
-                <option>Dinner</option>
-              </select>
-            </div>
-
-            <select
-              value={partnerPhone}
-              onChange={(e) => setPartnerPhone(e.target.value)}
-              className="w-full p-3.5 rounded-xl bg-arctic shadow-neu-inset text-xs font-bold"
-            >
-              <option value="">
-                Select a {myGender === "male" ? "Brother" : "Sister"}...
-              </option>
-              {sameGenderPeers.map((p) => (
-                <option key={p["Phone Number"]} value={p["Phone Number"]}>
-                  {p.Name} ({p.Category})
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="submit"
-              className="w-full py-3.5 rounded-2xl bg-arcade text-white text-xs font-bold shadow-md"
-            >
-              Confirm Meal Appointment
-            </button>
-          </form>
-
-          {/* Confirmed Appointments List */}
-          <div className="space-y-2.5">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-graphite/50">
-              My Confirmed Meals
-            </h4>
-            {myMeals.length === 0 ? (
-              <p className="text-xs text-graphite/50">No meal appointments yet.</p>
-            ) : (
-              myMeals.map((m) => (
-                <div
-                  key={m.id}
-                  className="p-4 rounded-2xl bg-arctic shadow-neu-sm border border-white flex justify-between items-center"
-                >
-                  <div>
-                    <p className="text-xs font-bold text-arcade">
-                      {m.day} • {m.meal}
-                    </p>
-                    <p className="text-sm font-extrabold text-graphite">
-                      {m.fromPhone === myPhone ? m.toName : m.fromName}
-                    </p>
+              {/* Grid Details */}
+              <div className="grid grid-cols-2 gap-3 mt-5">
+                <div className="p-3.5 rounded-2xl bg-[#F4F6F9] shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff]">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
+                    <Bus className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                    Bus Number
                   </div>
-                  <CheckCircle2 className="w-5 h-5 text-arcade" />
+                  <p className="text-sm font-black text-[#2C3038] mt-1">
+                    Bus {currentUser["Bus Number"] || "TBA"}
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-[#F4F6F9] shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff]">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
+                    <MapPin className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                    Boarding Point
+                  </div>
+                  <p className="text-sm font-black text-[#2C3038] mt-1">
+                    {currentUser["Boarding Point"] || "TBA"}
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-[#F4F6F9] shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff]">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
+                    <UserCheck className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                    Bus Leader
+                  </div>
+                  <p className="text-sm font-black text-[#2C3038] mt-1">
+                    {currentUser["Bus Leader"] || "TBA"}
+                  </p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-[#F4F6F9] shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff]">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
+                    <Home className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                    Room Number
+                  </div>
+                  <p className="text-sm font-black text-[#2C3038] mt-1">
+                    Room {currentUser["Room Number"] || "TBA"}
+                  </p>
+                </div>
+              </div>
+
+              {/* Sports Team Banner */}
+              <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-[#2C3038] to-[#3c424d] text-white flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-xl bg-[#FF5E1A]/20 text-[#FF5E1A]">
+                    <Trophy className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white/60 block">
+                      Sports Team
+                    </span>
+                    <span className="text-base font-black tracking-wide">
+                      {currentUser["Sports Team"] || "Unassigned"}
+                    </span>
+                  </div>
+                </div>
+                <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-white/10">
+                  Team Spirit
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: SCHEDULE */}
+        {activeTab === "schedule" && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-[#FF5E1A]" />
+              Retreat Schedule
+            </h2>
+
+            {schedule.length === 0 ? (
+              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] text-center text-xs font-semibold text-[#2C3038]/60">
+                Schedule items synced from your Google Sheet will appear here.
+              </div>
+            ) : (
+              schedule.map((item, idx) => (
+                <div
+                  key={item.id || idx}
+                  className="p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-start gap-3.5"
+                >
+                  <div className="px-2.5 py-1.5 rounded-xl bg-[#FF5E1A]/10 text-[#FF5E1A] text-xs font-black shrink-0">
+                    {item.Time || item.time || "TBA"}
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase text-[#2C3038]/50">
+                      {item.Day || item.day || "Session"}
+                    </span>
+                    <h3 className="text-sm font-black text-[#2C3038]">
+                      {item.Event || item.title || "Activity"}
+                    </h3>
+                    {(item.Location || item.location) && (
+                      <p className="text-xs text-[#2C3038]/60 mt-0.5">
+                        📍 {item.Location || item.location}
+                      </p>
+                    )}
+                  </div>
                 </div>
               ))
             )}
           </div>
-        </div>
-      ) : (
-        <div className="bg-arctic shadow-neu rounded-3xl p-6 border border-white text-center space-y-4">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-arcade/10 text-arcade flex items-center justify-center">
-            <Sparkles className="w-7 h-7" />
-          </div>
-          <h3 className="text-lg font-extrabold text-graphite">
-            Retreat Prayer Partner
-          </h3>
-          <p className="text-xs text-graphite/60 leading-relaxed">
-            Automatically pairs{" "}
-            <span className="font-bold text-graphite">
-              {myCategory === "teen" || myCategory === "campus"
-                ? "Teen & Campus"
-                : "Singles & Married"}
-            </span>{" "}
-            {myGender === "male" ? "Brothers" : "Sisters"} to pray for one another during the retreat.
-          </p>
+        )}
 
-          {prayerMatch ? (
-            <div className="p-5 rounded-2xl bg-arctic shadow-neu-inset text-left space-y-1.5">
-              <p className="text-[11px] font-bold uppercase text-arcade">
-                Your Matched Prayer Partner
-              </p>
-              <p className="text-xl font-extrabold text-graphite">
-                {prayerMatch.partnerName}
-              </p>
-              <p className="text-xs font-semibold text-graphite/70">
-                Group: {prayerMatch.partnerCategory} • Room:{" "}
-                {prayerMatch.partnerRoom}
-              </p>
-              <p className="text-xs font-bold text-graphite mt-1">
-                Phone: {prayerMatch.partnerPhone}
-              </p>
+        {/* TAB 3: SONGBOOK */}
+        {activeTab === "songs" && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
+              <Music className="w-5 h-5 text-[#FF5E1A]" />
+              Retreat Songbook
+            </h2>
+
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#2C3038]/40 absolute left-4 top-3.5" />
+              <input
+                type="text"
+                placeholder="Search song title or lyrics..."
+                value={songSearch}
+                onChange={(e) => setSongSearch(e.target.value)}
+                className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#F4F6F9] text-sm font-semibold shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff] focus:outline-none"
+              />
             </div>
-          ) : (
-            <button
-              onClick={handleFindPrayerPartner}
-              disabled={matching}
-              className="w-full py-4 rounded-2xl bg-arcade text-white font-bold text-sm shadow-lg shadow-arcade/30"
+
+            {selectedSong ? (
+              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[8px_8px_20px_#d8dde6,-8px_-8px_20px_#ffffff] border border-white space-y-4">
+                <button
+                  onClick={() => setSelectedSong(null)}
+                  className="text-xs font-extrabold text-[#FF5E1A]"
+                >
+                  ← Back to Song List
+                </button>
+                <h3 className="text-xl font-black text-[#2C3038]">
+                  {selectedSong.Title || selectedSong.title}
+                </h3>
+                <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-[#2C3038]/85">
+                  {selectedSong.Lyrics || selectedSong.lyrics || "Lyrics coming soon."}
+                </pre>
+              </div>
+            ) : filteredSongs.length === 0 ? (
+              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] text-center text-xs font-semibold text-[#2C3038]/60">
+                No songs synced yet. Add songs to your "Songs" sheet tab and sync!
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filteredSongs.map((song, idx) => (
+                  <button
+                    key={song.id || idx}
+                    onClick={() => setSelectedSong(song)}
+                    className="w-full text-left p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-center justify-between active:scale-[0.99] transition"
+                  >
+                    <div>
+                      <span className="text-xs font-black text-[#FF5E1A] mr-2">
+                        #{song.Number || idx + 1}
+                      </span>
+                      <span className="text-sm font-bold text-[#2C3038]">
+                        {song.Title || song.title}
+                      </span>
+                    </div>
+                    <span className="text-xs font-bold text-[#2C3038]/40">View →</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: MEAL & PRAYER MATCHMAKING */}
+        {activeTab === "connect" && (
+          <div className="space-y-4">
+            <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
+              <Utensils className="w-5 h-5 text-[#FF5E1A]" />
+              Meal & Prayer Match
+            </h2>
+
+            {/* Post Request Form */}
+            <form
+              onSubmit={handleCreateMealRequest}
+              className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3"
             >
-              {matching ? "Matching..." : "Match My Prayer Partner"}
+              <select
+                value={selectedMealSlot}
+                onChange={(e) => setSelectedMealSlot(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F6F9] text-xs font-bold shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] focus:outline-none"
+              >
+                <option>Day 1 - Dinner</option>
+                <option>Day 2 - Breakfast</option>
+                <option>Day 2 - Lunch</option>
+                <option>Day 2 - Dinner</option>
+                <option>Day 3 - Breakfast</option>
+                <option>Morning Prayer Walk</option>
+              </select>
+
+              <input
+                type="text"
+                placeholder="Add a note (e.g., Let's grab dinner & pray together)"
+                value={mealNote}
+                onChange={(e) => setMealNote(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F6F9] text-xs font-semibold shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] focus:outline-none"
+              />
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-[#FF5E1A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md"
+              >
+                <Plus className="w-4 h-4" /> Invite a Companion
+              </button>
+            </form>
+
+            {/* Open Invitations */}
+            <div className="space-y-3">
+              {mealRequests.map((item) => {
+                const isMatched = Boolean(item.partnerName);
+                const isMine = item.hostPhone === currentUser["Phone Number"];
+                return (
+                  <div
+                    key={item.id}
+                    className="p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-center justify-between gap-3"
+                  >
+                    <div>
+                      <span className="text-[10px] font-extrabold uppercase text-[#FF5E1A]">
+                        {item.slot}
+                      </span>
+                      <h4 className="text-sm font-black text-[#2C3038]">
+                        {item.hostName}{" "}
+                        <span className="text-[11px] font-semibold text-[#2C3038]/50">
+                          ({item.hostCategory})
+                        </span>
+                      </h4>
+                      <p className="text-xs text-[#2C3038]/70 mt-0.5">{item.note}</p>
+                      {isMatched && (
+                        <p className="text-[11px] font-extrabold text-emerald-600 mt-1 flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> Paired with{" "}
+                          {item.partnerName}
+                        </p>
+                      )}
+                    </div>
+
+                    {!isMatched && !isMine && (
+                      <button
+                        onClick={() => handleJoinMeal(item)}
+                        className="px-3.5 py-2 rounded-xl bg-[#2C3038] text-white text-xs font-extrabold shrink-0"
+                      >
+                        Join
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 5: ADMIN PANEL */}
+        {activeTab === "admin" && isAdmin && (
+          <div className="space-y-5">
+            <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#FF5E1A]" />
+              Admin Control Center
+            </h2>
+
+            {/* Broadcast Announcement */}
+            <form
+              onSubmit={handlePostAnnouncement}
+              className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3"
+            >
+              <label className="text-xs font-extrabold uppercase text-[#2C3038]/70">
+                Broadcast Live Announcement
+              </label>
+              <textarea
+                rows="2"
+                placeholder="Type announcement for all attendees..."
+                value={newAnnouncement}
+                onChange={(e) => setNewAnnouncement(e.target.value)}
+                className="w-full p-3 rounded-xl bg-[#F4F6F9] text-xs font-semibold shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-[#FF5E1A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5"
+              >
+                <Send className="w-3.5 h-3.5" /> Send to All Phones
+              </button>
+            </form>
+
+            {/* Manage Announcements */}
+            <div className="space-y-2">
+              <h3 className="text-xs font-extrabold uppercase text-[#2C3038]/60">
+                Active Broadcasts ({announcements.length})
+              </h3>
+              {announcements.map((ann) => (
+                <div
+                  key={ann.id}
+                  className="p-3.5 rounded-2xl bg-[#F4F6F9] shadow-[4px_4px_10px_#d8dde6,-4px_-4px_10px_#ffffff] flex items-center justify-between gap-2"
+                >
+                  <p className="text-xs font-semibold text-[#2C3038]">{ann.text}</p>
+                  <button
+                    onClick={() => handleDeleteAnnouncement(ann.id)}
+                    className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Synced Attendees Count */}
+            <div className="p-4 rounded-2xl bg-[#2C3038] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Users className="w-5 h-5 text-[#FF5E1A]" />
+                <span className="text-xs font-bold">Total Synced Attendees</span>
+              </div>
+              <span className="text-lg font-black text-[#FF5E1A]">
+                {attendees.length}
+              </span>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Bottom Navigation Bar */}
+      <nav className="fixed bottom-0 inset-x-0 bg-[#F4F6F9]/95 backdrop-blur-md border-t border-white px-4 py-2.5 z-40">
+        <div className="max-w-md mx-auto flex items-center justify-around">
+          <button
+            onClick={() => setActiveTab("pass")}
+            className={`flex flex-col items-center gap-1 text-[10px] font-extrabold ${
+              activeTab === "pass" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
+            }`}
+          >
+            <UserCheck className="w-5 h-5" />
+            My Pass
+          </button>
+
+          <button
+            onClick={() => setActiveTab("schedule")}
+            className={`flex flex-col items-center gap-1 text-[10px] font-extrabold ${
+              activeTab === "schedule" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
+            }`}
+          >
+            <Clock className="w-5 h-5" />
+            Schedule
+          </button>
+
+          <button
+            onClick={() => setActiveTab("songs")}
+            className={`flex flex-col items-center gap-1 text-[10px] font-extrabold ${
+              activeTab === "songs" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
+            }`}
+          >
+            <Music className="w-5 h-5" />
+            Songs
+          </button>
+
+          <button
+            onClick={() => setActiveTab("connect")}
+            className={`flex flex-col items-center gap-1 text-[10px] font-extrabold ${
+              activeTab === "connect" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
+            }`}
+          >
+            <MessageSquare className="w-5 h-5" />
+            Connect
+          </button>
+
+          {isAdmin && (
+            <button
+              onClick={() => setActiveTab("admin")}
+              className={`flex flex-col items-center gap-1 text-[10px] font-extrabold ${
+                activeTab === "admin" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
+              }`}
+            >
+              <ShieldCheck className="w-5 h-5" />
+              Admin
             </button>
           )}
         </div>
-      )}
-    </div>
-  );
-}
-
-// ==========================================
-// 4. COMMUNITY GROUP CHAT TAB
-// ==========================================
-function ChatTab({ user, messages }) {
-  const [text, setText] = useState("");
-  const myPhone = String(user["Phone Number"]).trim();
-
-  const sendMessage = async (e) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    await addDoc(collection(db, "group_chat"), {
-      senderName: user.Name,
-      senderPhone: myPhone,
-      category: user.Category,
-      text: text.trim(),
-      createdAt: serverTimestamp(),
-    });
-    setText("");
-  };
-
-  return (
-    <div className="flex flex-col h-[72vh] bg-arctic shadow-neu rounded-3xl p-4 border border-white">
-      <div className="pb-3 border-b border-graphite-soft flex items-center justify-between">
-        <h2 className="text-sm font-extrabold text-graphite flex items-center gap-2">
-          <Users className="w-4 h-4 text-arcade" /> Yelagiri Retreat Group Chat
-        </h2>
-        <span className="text-[10px] font-bold text-arcade bg-arcade/10 px-2.5 py-1 rounded-full">
-          Live
-        </span>
-      </div>
-
-      <div className="flex-1 overflow-y-auto py-4 space-y-3">
-        {messages.length === 0 && (
-          <p className="text-center text-xs text-graphite/50 my-auto">
-            Start the retreat conversation!
-          </p>
-        )}
-        {messages.map((msg) => {
-          const isMe = msg.senderPhone === myPhone;
-          return (
-            <div
-              key={msg.id}
-              className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}
-            >
-              <span className="text-[10px] font-bold text-graphite/50 mb-1 px-1">
-                {msg.senderName} • {msg.category}
-              </span>
-              <div
-                className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm ${
-                  isMe
-                    ? "bg-arcade text-white rounded-br-sm shadow"
-                    : "bg-arctic shadow-neu-sm text-graphite rounded-bl-sm border border-white"
-                }`}
-              >
-                {msg.text}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <form onSubmit={sendMessage} className="pt-2 flex gap-2">
-        <input
-          type="text"
-          placeholder="Message everyone..."
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className="flex-1 px-4 py-3 rounded-2xl bg-arctic shadow-neu-inset text-sm focus:outline-none"
-        />
-        <button
-          type="submit"
-          className="p-3.5 rounded-2xl bg-arcade text-white shadow-md active:scale-95"
-        >
-          <Send className="w-4 h-4" />
-        </button>
-      </form>
-    </div>
-  );
-}
-
-// ==========================================
-// 5. ANNOUNCEMENTS TAB
-// ==========================================
-function AlertsTab({ announcements }) {
-  return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-extrabold text-graphite">
-        Retreat Announcements
-      </h2>
-      {announcements.length === 0 ? (
-        <div className="bg-arctic shadow-neu rounded-3xl p-8 text-center border border-white">
-          <Bell className="w-8 h-8 text-graphite/30 mx-auto mb-2" />
-          <p className="text-sm font-bold text-graphite">No Announcements Yet</p>
-          <p className="text-xs text-graphite/50 mt-1">
-            Important bus, meal, and session alerts will appear here live.
-          </p>
-        </div>
-      ) : (
-        announcements.map((a) => (
-          <div
-            key={a.id}
-            className="bg-arctic shadow-neu rounded-3xl p-5 border border-white space-y-1.5"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-arcade/10 text-arcade">
-                Official Alert
-              </span>
-            </div>
-            <h3 className="text-base font-extrabold text-graphite">{a.title}</h3>
-            <p className="text-sm text-graphite/80 leading-relaxed">{a.body}</p>
-          </div>
-        ))
-      )}
-    </div>
-  );
-}
-
-// ==========================================
-// 6. 4-ADMIN CONTROL PANEL TAB
-// ==========================================
-function AdminTab({ attendees, setAttendees, songPdfUrl, setSongPdfUrl }) {
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [pdfInput, setPdfInput] = useState(songPdfUrl);
-  const [searchPhone, setSearchPhone] = useState("");
-
-  const postAnnouncement = async (e) => {
-    e.preventDefault();
-    if (!title.trim() || !body.trim()) return;
-    await addDoc(collection(db, "announcements"), {
-      title: title.trim(),
-      body: body.trim(),
-      createdAt: serverTimestamp(),
-    });
-    setTitle("");
-    setBody("");
-    alert("Announcement sent to all retreat attendees!");
-  };
-
-  const saveSongbookPdf = async (e) => {
-    e.preventDefault();
-    await setDoc(doc(db, "config", "songbook"), { pdfUrl: pdfInput.trim() });
-    setSongPdfUrl(pdfInput.trim());
-    alert("Songbook PDF link updated!");
-  };
-
-  const handleQuickEdit = async (phone, field, value) => {
-    await updateDoc(doc(db, "attendees", phone), { [field]: value });
-    setAttendees((prev) =>
-      prev.map((a) =>
-        String(a["Phone Number"]) === phone ? { ...a, [field]: value } : a
-      )
-    );
-  };
-
-  const filteredAttendees = attendees.filter(
-    (a) =>
-      String(a.Name || "")
-        .toLowerCase()
-        .includes(searchPhone.toLowerCase()) ||
-      String(a["Phone Number"] || "").includes(searchPhone)
-  );
-
-  return (
-    <div className="space-y-6">
-      {/* Quick Announcement Sender */}
-      <form
-        onSubmit={postAnnouncement}
-        className="bg-arctic shadow-neu rounded-3xl p-5 border border-white space-y-3"
-      >
-        <h3 className="text-sm font-extrabold text-graphite flex items-center gap-2">
-          <PlusCircle className="w-4 h-4 text-arcade" /> Send Quick Announcement
-        </h3>
-        <input
-          type="text"
-          placeholder="Alert Title (e.g., Bus 1 Boarding Now)"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          className="w-full p-3 rounded-xl bg-arctic shadow-neu-inset text-xs font-bold"
-        />
-        <textarea
-          rows={2}
-          placeholder="Write announcement details..."
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          className="w-full p-3 rounded-xl bg-arctic shadow-neu-inset text-xs"
-        />
-        <button
-          type="submit"
-          className="w-full py-3 rounded-xl bg-arcade text-white text-xs font-bold shadow"
-        >
-          Broadcast Announcement
-        </button>
-      </form>
-
-      {/* Attach Songbook PDF Link */}
-      <form
-        onSubmit={saveSongbookPdf}
-        className="bg-arctic shadow-neu rounded-3xl p-5 border border-white space-y-3"
-      >
-        <h3 className="text-sm font-extrabold text-graphite">
-          Attach Songbook PDF Link
-        </h3>
-        <input
-          type="url"
-          placeholder="Paste PDF link (Google Drive preview or Firebase URL)"
-          value={pdfInput}
-          onChange={(e) => setPdfInput(e.target.value)}
-          className="w-full p-3 rounded-xl bg-arctic shadow-neu-inset text-xs"
-        />
-        <button
-          type="submit"
-          className="w-full py-2.5 rounded-xl bg-graphite text-white text-xs font-bold"
-        >
-          Save Songbook PDF
-        </button>
-      </form>
-
-      {/* Live Attendee Room/Bus/Team Override */}
-      <div className="bg-arctic shadow-neu rounded-3xl p-5 border border-white space-y-3">
-        <h3 className="text-sm font-extrabold text-graphite">
-          Quick Edit Attendee Details
-        </h3>
-        <input
-          type="text"
-          placeholder="Search by name or phone..."
-          value={searchPhone}
-          onChange={(e) => setSearchPhone(e.target.value)}
-          className="w-full p-3 rounded-xl bg-arctic shadow-neu-inset text-xs"
-        />
-        <div className="space-y-3 max-h-64 overflow-y-auto">
-          {filteredAttendees.map((att) => {
-            const ph = String(att["Phone Number"]);
-            return (
-              <div
-                key={ph}
-                className="p-3 rounded-2xl bg-arctic shadow-neu-inset space-y-2 text-xs"
-              >
-                <p className="font-extrabold text-graphite">
-                  {att.Name} ({ph})
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    defaultValue={att["Room Number"]}
-                    onBlur={(e) =>
-                      handleQuickEdit(ph, "Room Number", e.target.value)
-                    }
-                    placeholder="Room"
-                    className="p-2 rounded-lg bg-arctic border border-graphite-soft"
-                  />
-                  <input
-                    defaultValue={att["Bus Number"]}
-                    onBlur={(e) =>
-                      handleQuickEdit(ph, "Bus Number", e.target.value)
-                    }
-                    placeholder="Bus"
-                    className="p-2 rounded-lg bg-arctic border border-graphite-soft"
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      </nav>
     </div>
   );
 }
