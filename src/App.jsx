@@ -20,7 +20,6 @@ import {
   Home,
   Trophy,
   Music,
-  Calendar,
   Utensils,
   MessageSquare,
   ShieldCheck,
@@ -30,8 +29,9 @@ import {
   Trash2,
   CheckCircle2,
   Clock,
-  Sparkles,
-  Users,
+  Bell,
+  Mountain,
+  Calendar,
 } from "lucide-react";
 
 const FALLBACK_USERS = {
@@ -62,6 +62,7 @@ export default function App() {
   const [schedule, setSchedule] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
   const [mealRequests, setMealRequests] = useState([]);
+  const [lastSeenAlertCount, setLastSeenAlertCount] = useState(0);
 
   // UI Filter & Input States
   const [songSearch, setSongSearch] = useState("");
@@ -70,7 +71,7 @@ export default function App() {
   const [mealNote, setMealNote] = useState("");
   const [selectedMealSlot, setSelectedMealSlot] = useState("Day 1 - Dinner");
 
-  // Restore cached session on load
+  // Restore cached session & seen alerts on load
   useEffect(() => {
     const savedUser = localStorage.getItem("agape_user");
     if (savedUser) {
@@ -80,7 +81,17 @@ export default function App() {
         localStorage.removeItem("agape_user");
       }
     }
+    const seen = Number(localStorage.getItem("agape_seen_alerts") || "0");
+    setLastSeenAlertCount(seen);
   }, []);
+
+  // Mark announcements as read when opening the Alerts tab
+  useEffect(() => {
+    if (activeTab === "alerts") {
+      setLastSeenAlertCount(announcements.length);
+      localStorage.setItem("agape_seen_alerts", String(announcements.length));
+    }
+  }, [activeTab, announcements.length]);
 
   // Load Firestore data once logged in
   useEffect(() => {
@@ -181,6 +192,11 @@ export default function App() {
     String(currentUser?.IsAdmin || "").toUpperCase() === "TRUE" ||
     currentUser?.IsAdmin === true;
 
+  const unreadAlertsCount =
+    activeTab === "alerts"
+      ? 0
+      : Math.max(0, announcements.length - lastSeenAlertCount);
+
   const handlePostAnnouncement = async (e) => {
     e.preventDefault();
     if (!newAnnouncement.trim()) return;
@@ -238,9 +254,9 @@ export default function App() {
   // 1. LOGIN SCREEN
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] flex flex-col items-center justify-center p-6 font-sans">
-        <div className="w-full max-w-sm bg-[#F4F6F9] rounded-3xl p-8 shadow-[10px_10px_24px_#d8dde6,-10px_-10px_24px_#ffffff] border border-white/80 text-center">
-          <div className="w-20 h-20 mx-auto mb-5 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] p-2 flex items-center justify-center border border-white overflow-hidden">
+      <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] flex flex-col items-center justify-center p-5 font-sans">
+        <div className="w-full max-w-sm bg-[#F4F6F9] rounded-3xl p-7 shadow-[8px_8px_18px_#d8dde6,-8px_-8px_18px_#ffffff] border border-white/80 text-center">
+          <div className="w-20 h-20 mx-auto mb-4 rounded-2xl bg-[#F4F6F9] shadow-[5px_5px_12px_#d8dde6,-5px_-5px_12px_#ffffff] p-2 flex items-center justify-center border border-white overflow-hidden">
             <img
               src="/logo.png"
               alt="Agape Logo"
@@ -251,13 +267,13 @@ export default function App() {
           <h1 className="text-2xl font-black tracking-tight text-[#2C3038]">
             AGAPE <span className="text-[#FF5E1A]">2026</span>
           </h1>
-          <p className="text-xs font-semibold text-[#2C3038]/60 mt-1 mb-6">
-            Yelagiri Hills • Dec 27 – 29, 2026
+          <p className="text-xs font-semibold text-[#2C3038]/60 mt-1 mb-5">
+            Yelagiri • Dec 27 – 29, 2026
           </p>
 
           <form onSubmit={handleLogin} className="space-y-4 text-left">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#2C3038]/70 mb-2 ml-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#2C3038]/70 mb-1.5 ml-1">
                 Registered Mobile Number
               </label>
               <div className="relative flex items-center">
@@ -267,7 +283,7 @@ export default function App() {
                   placeholder="Enter 10-digit number"
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-[#F4F6F9] text-[#2C3038] font-bold text-sm shadow-[inset_5px_5px_10px_#d8dde6,inset_-5px_-5px_10px_#ffffff] focus:outline-none focus:ring-2 focus:ring-[#FF5E1A]/50"
+                  className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#F4F6F9] text-[#2C3038] font-bold text-sm shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff] focus:outline-none focus:ring-2 focus:ring-[#FF5E1A]/50"
                 />
               </div>
             </div>
@@ -281,7 +297,7 @@ export default function App() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 rounded-2xl bg-[#FF5E1A] text-white font-extrabold text-sm tracking-wide shadow-[6px_6px_14px_rgba(255,94,26,0.35)] active:scale-[0.98] transition-all disabled:opacity-60"
+              className="w-full py-3.5 rounded-2xl bg-[#FF5E1A] text-white font-extrabold text-sm tracking-wide shadow-[5px_5px_12px_rgba(255,94,26,0.35)] active:scale-[0.98] transition-all disabled:opacity-60"
             >
               {loading ? "Verifying Pass..." : "Enter Retreat Pass"}
             </button>
@@ -301,61 +317,47 @@ export default function App() {
         .includes(songSearch.toLowerCase())
   );
 
-  // 2. MAIN APP SHELL
+  // 2. MAIN APP SHELL (NO BULKY TOP BAR)
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-28 font-sans">
-      <header className="sticky top-0 z-30 bg-[#F4F6F9]/90 backdrop-blur-md px-5 py-3.5 flex items-center justify-between border-b border-white shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#F4F6F9] shadow-[4px_4px_8px_#d8dde6,-4px_-4px_8px_#ffffff] p-1.5 flex items-center justify-center border border-white overflow-hidden">
-            <img
-              src="/logo.png"
-              alt="Agape Logo"
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <div>
+    <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans">
+      <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
+        {/* Compact Inline Brand & Action Strip */}
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-[#F4F6F9] shadow-[3px_3px_7px_#d8dde6,-3px_-3px_7px_#ffffff] p-1 flex items-center justify-center border border-white overflow-hidden">
+              <img
+                src="/logo.png"
+                alt="Agape Logo"
+                className="w-full h-full object-contain"
+              />
+            </div>
             <div className="flex items-center gap-2">
-              <h1 className="text-base font-black tracking-tight text-[#2C3038]">
+              <span className="text-sm font-black tracking-tight text-[#2C3038]">
                 AGAPE <span className="text-[#FF5E1A]">2026</span>
-              </h1>
+              </span>
               {isAdmin && (
-                <span className="px-2 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-[#FF5E1A]/15 text-[#FF5E1A]">
+                <span className="px-2 py-0.5 text-[9px] font-extrabold uppercase rounded-full bg-[#FF5E1A]/15 text-[#FF5E1A]">
                   Admin
                 </span>
               )}
             </div>
-            <p className="text-[11px] font-semibold text-[#2C3038]/60">
-              Yelagiri Retreat • Dec 27–29
-            </p>
           </div>
+
+          <button
+            onClick={handleLogout}
+            title="Log out"
+            className="px-2.5 py-1.5 rounded-xl bg-[#F4F6F9] shadow-[3px_3px_7px_#d8dde6,-3px_-3px_7px_#ffffff] text-[11px] font-bold text-[#2C3038]/70 hover:text-[#FF5E1A] flex items-center gap-1.5 active:scale-95 transition"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Exit</span>
+          </button>
         </div>
 
-        <button
-          onClick={handleLogout}
-          title="Log out"
-          className="p-2.5 rounded-xl bg-[#F4F6F9] shadow-[4px_4px_10px_#d8dde6,-4px_-4px_10px_#ffffff] text-[#2C3038]/70 hover:text-[#FF5E1A] active:scale-95 transition"
-        >
-          <LogOut className="w-4 h-4" />
-        </button>
-      </header>
-
-      <main className="max-w-md mx-auto px-5 pt-5 space-y-5">
-        {announcements.length > 0 && (
-          <div className="p-4 rounded-2xl bg-[#2C3038] text-white shadow-lg flex items-start gap-3">
-            <Sparkles className="w-5 h-5 text-[#FF5E1A] shrink-0 mt-0.5" />
-            <div className="text-xs leading-relaxed">
-              <span className="font-extrabold uppercase tracking-wider text-[#FF5E1A] block mb-0.5">
-                Latest Update
-              </span>
-              <p className="font-medium text-white/95">{announcements[0].text}</p>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 1: MY PASS */}
+        {/* TAB 1: HOME / MY PASS */}
         {activeTab === "pass" && (
-          <div className="space-y-5">
-            <div className="rounded-3xl p-6 bg-[#F4F6F9] shadow-[8px_8px_20px_#d8dde6,-8px_-8px_20px_#ffffff] border border-white relative overflow-hidden">
+          <div className="space-y-4">
+            {/* Digital Pass Card */}
+            <div className="rounded-3xl p-5 bg-[#F4F6F9] shadow-[7px_7px_16px_#d8dde6,-7px_-7px_16px_#ffffff] border border-white">
               <div className="flex justify-between items-start mb-4">
                 <div>
                   <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#FF5E1A]">
@@ -374,8 +376,8 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 mt-5">
-                <div className="p-3.5 rounded-2xl bg-[#F4F6F9] shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff]">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_7px_#d8dde6,inset_-3px_-3px_7px_#ffffff]">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
                     <Bus className="w-3.5 h-3.5 text-[#FF5E1A]" />
                     Bus Number
@@ -385,7 +387,7 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#F4F6F9] shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff]">
+                <div className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_7px_#d8dde6,inset_-3px_-3px_7px_#ffffff]">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
                     <MapPin className="w-3.5 h-3.5 text-[#FF5E1A]" />
                     Boarding Point
@@ -395,7 +397,7 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#F4F6F9] shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff]">
+                <div className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_7px_#d8dde6,inset_-3px_-3px_7px_#ffffff]">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
                     <UserCheck className="w-3.5 h-3.5 text-[#FF5E1A]" />
                     Bus Leader
@@ -405,7 +407,7 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-[#F4F6F9] shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff]">
+                <div className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_7px_#d8dde6,inset_-3px_-3px_7px_#ffffff]">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
                     <Home className="w-3.5 h-3.5 text-[#FF5E1A]" />
                     Room Number
@@ -416,7 +418,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-[#2C3038] to-[#3c424d] text-white flex items-center justify-between">
+              <div className="mt-3.5 p-3.5 rounded-2xl bg-[#2C3038] text-white flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-xl bg-[#FF5E1A]/20 text-[#FF5E1A]">
                     <Trophy className="w-5 h-5" />
@@ -430,19 +432,110 @@ export default function App() {
                     </span>
                   </div>
                 </div>
-                <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-white/10">
+                <span className="text-[11px] font-extrabold px-3 py-1 rounded-full bg-white/10">
                   Team Spirit
                 </span>
+              </div>
+            </div>
+
+            {/* Retreat Venue & Quick Shortcuts */}
+            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-black text-[#2C3038]">
+                  <Mountain className="w-4 h-4 text-[#FF5E1A]" />
+                  Yelagiri Hills Retreat
+                </div>
+                <span className="text-[11px] font-extrabold text-[#FF5E1A] flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5" />
+                  Dec 27–29, 2026
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  onClick={() => setActiveTab("alerts")}
+                  className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] flex items-center justify-between text-left"
+                >
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-[#2C3038]/50 block">
+                      Announcements
+                    </span>
+                    <span className="text-xs font-black text-[#2C3038]">
+                      {announcements.length} Posted
+                    </span>
+                  </div>
+                  {unreadAlertsCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#FF5E1A] text-white text-[10px] font-black">
+                      {unreadAlertsCount} New
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  onClick={() => setActiveTab("schedule")}
+                  className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] flex items-center justify-between text-left"
+                >
+                  <div>
+                    <span className="text-[10px] font-bold uppercase text-[#2C3038]/50 block">
+                      Program
+                    </span>
+                    <span className="text-xs font-black text-[#2C3038]">
+                      View Schedule →
+                    </span>
+                  </div>
+                </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* TAB 2: SCHEDULE */}
+        {/* TAB 2: ANNOUNCEMENTS (ALERTS) */}
+        {activeTab === "alerts" && (
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
+                <Bell className="w-5 h-5 text-[#FF5E1A]" />
+                Announcements
+              </h2>
+              <span className="text-xs font-bold text-[#2C3038]/60">
+                {announcements.length} updates
+              </span>
+            </div>
+
+            {announcements.length === 0 ? (
+              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] text-center text-xs font-semibold text-[#2C3038]/60">
+                No announcements posted yet. Live updates from admins will appear here.
+              </div>
+            ) : (
+              announcements.map((ann, index) => (
+                <div
+                  key={ann.id}
+                  className="p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-1.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5E1A]">
+                      {index === 0 ? "Latest Alert" : "Update"}
+                    </span>
+                    {ann.author && (
+                      <span className="text-[10px] font-bold text-[#2C3038]/50">
+                        By {ann.author}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm font-bold text-[#2C3038] leading-snug">
+                    {ann.text}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: SCHEDULE */}
         {activeTab === "schedule" && (
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-[#FF5E1A]" />
+              <Clock className="w-5 h-5 text-[#FF5E1A]" />
               Retreat Schedule
             </h2>
 
@@ -478,9 +571,9 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 3: SONGBOOK */}
+        {/* TAB 4: SONGBOOK */}
         {activeTab === "songs" && (
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
               <Music className="w-5 h-5 text-[#FF5E1A]" />
               Retreat Songbook
@@ -498,7 +591,7 @@ export default function App() {
             </div>
 
             {selectedSong ? (
-              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[8px_8px_20px_#d8dde6,-8px_-8px_20px_#ffffff] border border-white space-y-4">
+              <div className="p-5 rounded-3xl bg-[#F4F6F9] shadow-[8px_8px_20px_#d8dde6,-8px_-8px_20px_#ffffff] border border-white space-y-3">
                 <button
                   onClick={() => setSelectedSong(null)}
                   className="text-xs font-extrabold text-[#FF5E1A]"
@@ -517,7 +610,7 @@ export default function App() {
                 No songs synced yet. Add songs to your "Songs" sheet tab and sync!
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {filteredSongs.map((song, idx) => (
                   <button
                     key={song.id || idx}
@@ -540,9 +633,9 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 4: MEAL & PRAYER MATCHMAKING */}
+        {/* TAB 5: MEAL & PRAYER MATCHMAKING */}
         {activeTab === "connect" && (
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
               <Utensils className="w-5 h-5 text-[#FF5E1A]" />
               Meal & Prayer Match
@@ -581,7 +674,7 @@ export default function App() {
               </button>
             </form>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {mealRequests.map((item) => {
                 const isMatched = Boolean(item.partnerName);
                 const isMine = item.hostPhone === currentUser["Phone Number"];
@@ -624,9 +717,9 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 5: ADMIN PANEL */}
+        {/* TAB 6: ADMIN PANEL */}
         {activeTab === "admin" && isAdmin && (
-          <div className="space-y-5">
+          <div className="space-y-4">
             <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-[#FF5E1A]" />
               Admin Control Center
@@ -637,7 +730,7 @@ export default function App() {
               className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3"
             >
               <label className="text-xs font-extrabold uppercase text-[#2C3038]/70">
-                Broadcast Live Announcement
+                Broadcast Announcement Alert
               </label>
               <textarea
                 rows="2"
@@ -650,13 +743,13 @@ export default function App() {
                 type="submit"
                 className="w-full py-2.5 rounded-xl bg-[#FF5E1A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5"
               >
-                <Send className="w-3.5 h-3.5" /> Send to All Phones
+                <Send className="w-3.5 h-3.5" /> Post Alert
               </button>
             </form>
 
             <div className="space-y-2">
               <h3 className="text-xs font-extrabold uppercase text-[#2C3038]/60">
-                Active Broadcasts ({announcements.length})
+                Active Alerts ({announcements.length})
               </h3>
               {announcements.map((ann) => (
                 <div
@@ -675,10 +768,7 @@ export default function App() {
             </div>
 
             <div className="p-4 rounded-2xl bg-[#2C3038] text-white flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <Users className="w-5 h-5 text-[#FF5E1A]" />
-                <span className="text-xs font-bold">Total Synced Attendees</span>
-              </div>
+              <span className="text-xs font-bold">Total Synced Attendees</span>
               <span className="text-lg font-black text-[#FF5E1A]">
                 {attendees.length}
               </span>
@@ -687,21 +777,39 @@ export default function App() {
         )}
       </main>
 
-      <nav className="fixed bottom-0 inset-x-0 bg-[#F4F6F9]/95 backdrop-blur-md border-t border-white px-4 py-2.5 z-40">
+      {/* Bottom Navigation with Announcement Alert Badge */}
+      <nav className="fixed bottom-0 inset-x-0 bg-[#F4F6F9]/95 backdrop-blur-md border-t border-white px-2 py-2 z-40">
         <div className="max-w-md mx-auto flex items-center justify-around">
           <button
             onClick={() => setActiveTab("pass")}
-            className={`flex flex-col items-center gap-1 text-[10px] font-extrabold ${
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 ${
               activeTab === "pass" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
             <UserCheck className="w-5 h-5" />
-            My Pass
+            Home
+          </button>
+
+          <button
+            onClick={() => setActiveTab("alerts")}
+            className={`relative flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 ${
+              activeTab === "alerts" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
+            }`}
+          >
+            <div className="relative">
+              <Bell className="w-5 h-5" />
+              {unreadAlertsCount > 0 && (
+                <span className=" -top-1.5 -right-2 absolute min-w-[16px] h-4 px-1 rounded-full bg-[#FF5E1A] text-white text-[9px] font-black flex items-center justify-center shadow">
+                  {unreadAlertsCount}
+                </span>
+              )}
+            </div>
+            Alerts
           </button>
 
           <button
             onClick={() => setActiveTab("schedule")}
-            className={`flex flex-col items-center gap-1 text-[10px] font-extrabold ${
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 ${
               activeTab === "schedule" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
@@ -711,7 +819,7 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab("songs")}
-            className={`flex flex-col items-center gap-1 text-[10px] font-extrabold ${
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 ${
               activeTab === "songs" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
@@ -721,7 +829,7 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab("connect")}
-            className={`flex flex-col items-center gap-1 text-[10px] font-extrabold ${
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 ${
               activeTab === "connect" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
@@ -732,7 +840,7 @@ export default function App() {
           {isAdmin && (
             <button
               onClick={() => setActiveTab("admin")}
-              className={`flex flex-col items-center gap-1 text-[10px] font-extrabold ${
+              className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 ${
                 activeTab === "admin" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
               }`}
             >
