@@ -156,21 +156,36 @@ export default function App() {
       window.navigator.standalone === true;
     setIsInstalled(standalone);
 
+    // Grab prompt if captured in index.html before React mounted
+    if (window.deferredInstallPrompt) {
+      setDeferredPrompt(window.deferredInstallPrompt);
+    }
+
+    const handleInstallReady = () => {
+      if (window.deferredInstallPrompt) {
+        setDeferredPrompt(window.deferredInstallPrompt);
+      }
+    };
+
     const handleBeforeInstallPrompt = (e) => {
       e.preventDefault();
+      window.deferredInstallPrompt = e;
       setDeferredPrompt(e);
     };
 
     const handleAppInstalled = () => {
       setIsInstalled(true);
+      window.deferredInstallPrompt = null;
       setDeferredPrompt(null);
       setInstallNotice("Agape 2026 is installed on your home screen!");
     };
 
+    window.addEventListener("pwa-install-ready", handleInstallReady);
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
     window.addEventListener("appinstalled", handleAppInstalled);
 
     return () => {
+      window.removeEventListener("pwa-install-ready", handleInstallReady);
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
       window.removeEventListener("appinstalled", handleAppInstalled);
     };
@@ -178,12 +193,15 @@ export default function App() {
 
   const handleInstallApp = async () => {
     setInstallNotice("");
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
+    const promptEvent = deferredPrompt || window.deferredInstallPrompt;
+
+    if (promptEvent) {
+      promptEvent.prompt();
+      const { outcome } = await promptEvent.userChoice;
       if (outcome === "accepted") {
         setInstallNotice("Installing Agape 2026 to your home screen...");
       }
+      window.deferredInstallPrompt = null;
       setDeferredPrompt(null);
       return;
     }
