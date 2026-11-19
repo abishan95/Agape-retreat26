@@ -36,6 +36,7 @@ import {
   Crown,
   ChevronDown,
   ChevronUp,
+  Download,
 } from "lucide-react";
 
 const FALLBACK_USERS = {
@@ -53,12 +54,68 @@ const FALLBACK_USERS = {
   },
 };
 
+function SkeletonScreen() {
+  return (
+    <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans animate-pulse">
+      <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
+        {/* Header Skeleton */}
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-[#e3e7ee]" />
+            <div className="h-4 w-28 rounded-lg bg-[#e3e7ee]" />
+          </div>
+          <div className="h-7 w-14 rounded-xl bg-[#e3e7ee]" />
+        </div>
+
+        {/* Pass Card Skeleton */}
+        <div className="rounded-3xl p-5 bg-[#F4F6F9] shadow-[7px_7px_16px_#d8dde6,-7px_-7px_16px_#ffffff] border border-white space-y-4">
+          <div className="flex justify-between items-start">
+            <div className="space-y-2">
+              <div className="h-2.5 w-24 rounded bg-[#e3e7ee]" />
+              <div className="h-6 w-36 rounded-lg bg-[#e3e7ee]" />
+              <div className="h-3 w-44 rounded bg-[#e3e7ee]" />
+            </div>
+            <div className="h-7 w-11 rounded-xl bg-[#e3e7ee]" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="h-14 rounded-2xl bg-[#e3e7ee]/70" />
+            <div className="h-14 rounded-2xl bg-[#e3e7ee]/70" />
+            <div className="h-14 rounded-2xl bg-[#e3e7ee]/70" />
+            <div className="h-14 rounded-2xl bg-[#e3e7ee]/70" />
+          </div>
+        </div>
+
+        {/* Announcements Skeleton */}
+        <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5">
+          <div className="h-3.5 w-32 rounded bg-[#e3e7ee]" />
+          <div className="h-12 rounded-2xl bg-[#e3e7ee]/70" />
+          <div className="h-12 rounded-2xl bg-[#e3e7ee]/70" />
+        </div>
+
+        {/* Sports Squad Skeleton */}
+        <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3">
+          <div className="h-20 rounded-2xl bg-[#e3e7ee]" />
+          <div className="h-11 rounded-2xl bg-[#e3e7ee]/70" />
+          <div className="h-11 rounded-2xl bg-[#e3e7ee]/70" />
+        </div>
+      </main>
+    </div>
+  );
+}
+
 export default function App() {
   const [phoneInput, setPhoneInput] = useState("");
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [dataLoading, setDataLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [activeTab, setActiveTab] = useState("pass");
+
+  // PWA Install Prompt States
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+  const [installNotice, setInstallNotice] = useState("");
 
   // Data States
   const [attendees, setAttendees] = useState([]);
@@ -92,7 +149,56 @@ export default function App() {
     }
     const seen = Number(localStorage.getItem("agape_seen_alerts") || "0");
     setLastSeenAlertCount(seen);
+
+    // Detect if already running as installed app
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+    setIsInstalled(standalone);
+
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+
+    const handleAppInstalled = () => {
+      setIsInstalled(true);
+      setDeferredPrompt(null);
+      setInstallNotice("Agape 2026 is installed on your home screen!");
+    };
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
   }, []);
+
+  const handleInstallApp = async () => {
+    setInstallNotice("");
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === "accepted") {
+        setInstallNotice("Installing Agape 2026 to your home screen...");
+      }
+      setDeferredPrompt(null);
+      return;
+    }
+
+    const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    if (isIos) {
+      setInstallNotice(
+        "On iPhone Safari: tap Share (↑) at the bottom, then tap 'Add to Home Screen'."
+      );
+    } else {
+      setInstallNotice(
+        "Tap your browser menu (⋮) and choose 'Install app' or 'Add to Home screen'."
+      );
+    }
+  };
 
   useEffect(() => {
     if (activeTab === "alerts") {
@@ -105,6 +211,7 @@ export default function App() {
     if (!currentUser) return;
 
     const fetchInitialData = async () => {
+      setDataLoading(true);
       try {
         const attSnap = await getDocs(collection(db, "attendees"));
         const attList = attSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -119,6 +226,8 @@ export default function App() {
         if (schedList.length > 0) setSchedule(schedList);
       } catch (err) {
         console.error("Firestore fetch error:", err);
+      } finally {
+        setDataLoading(false);
       }
     };
 
@@ -371,7 +480,12 @@ export default function App() {
     }
   };
 
-  // 1. LOGIN SCREEN
+  // Show Skeleton Screen during login verification
+  if (loading) {
+    return <SkeletonScreen />;
+  }
+
+  // 1. LOGIN SCREEN (WITH 1-CLICK INSTALL OPTION)
   if (!currentUser) {
     return (
       <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] flex flex-col items-center justify-center p-5 font-sans">
@@ -422,9 +536,33 @@ export default function App() {
               {loading ? "Verifying Pass..." : "Enter Retreat Pass"}
             </button>
           </form>
+
+          {/* 1-Click Install App Option on Login Screen */}
+          {!isInstalled && (
+            <div className="mt-5 pt-4 border-t border-[#2C3038]/10 space-y-2">
+              <button
+                type="button"
+                onClick={handleInstallApp}
+                className="w-full py-2.5 px-4 rounded-2xl bg-[#F4F6F9] text-[#2C3038] font-extrabold text-xs tracking-wide shadow-[4px_4px_10px_#d8dde6,-4px_-4px_10px_#ffffff] border border-white flex items-center justify-center gap-2 hover:text-[#FF5E1A] active:scale-[0.98] transition"
+              >
+                <Download className="w-4 h-4 text-[#FF5E1A]" />
+                <span>Install App to Phone</span>
+              </button>
+              {installNotice && (
+                <p className="text-[11px] font-semibold text-[#2C3038]/70 leading-snug">
+                  {installNotice}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     );
+  }
+
+  // Show Skeleton Screen while initial Firestore data is loading
+  if (dataLoading) {
+    return <SkeletonScreen />;
   }
 
   const filteredSongs = songs.filter(
@@ -473,7 +611,7 @@ export default function App() {
           </button>
         </div>
 
-        {/* TAB 1: HOME */}
+        {/* TAB 1: HOME (LOCKED — NO CHANGES) */}
         {activeTab === "pass" && (
           <div className="space-y-4">
             {/* Digital Pass Card */}
