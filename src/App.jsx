@@ -34,8 +34,6 @@ import {
   Megaphone,
   Users,
   Crown,
-  ChevronDown,
-  ChevronUp,
 } from "lucide-react";
 
 const FALLBACK_USERS = {
@@ -66,7 +64,7 @@ export default function App() {
   const [schedule, setSchedule] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
   const [mealRequests, setMealRequests] = useState([]);
-  const [teamMeta, setTeamMeta] = useState({}); // { Tiger: { score: 120, leader: "John" } }
+  const [teamMeta, setTeamMeta] = useState({});
   const [lastSeenAlertCount, setLastSeenAlertCount] = useState(0);
 
   // UI Filter & Input States
@@ -75,13 +73,11 @@ export default function App() {
   const [newAnnouncement, setNewAnnouncement] = useState("");
   const [mealNote, setMealNote] = useState("");
   const [selectedMealSlot, setSelectedMealSlot] = useState("Day 1 - Dinner");
-  const [showAllSquad, setShowAllSquad] = useState(false);
 
   // Admin Team Edit States
   const [leaderDrafts, setLeaderDrafts] = useState({});
   const [newTeamName, setNewTeamName] = useState("");
 
-  // Restore cached session & seen alerts on load
   useEffect(() => {
     const savedUser = localStorage.getItem("agape_user");
     if (savedUser) {
@@ -95,7 +91,6 @@ export default function App() {
     setLastSeenAlertCount(seen);
   }, []);
 
-  // Mark announcements as read when opening the Alerts tab
   useEffect(() => {
     if (activeTab === "alerts") {
       setLastSeenAlertCount(announcements.length);
@@ -103,7 +98,6 @@ export default function App() {
     }
   }, [activeTab, announcements.length]);
 
-  // Load Firestore data once logged in
   useEffect(() => {
     if (!currentUser) return;
 
@@ -127,7 +121,6 @@ export default function App() {
 
     fetchInitialData();
 
-    // Real-time Announcements
     const unsubAnn = onSnapshot(
       collection(db, "announcements"),
       (snapshot) => {
@@ -138,7 +131,6 @@ export default function App() {
       (err) => console.error("Announcements listener error:", err)
     );
 
-    // Real-time Meal / Prayer Matchmaking
     const unsubMeals = onSnapshot(
       collection(db, "meal_matches"),
       (snapshot) => {
@@ -149,7 +141,6 @@ export default function App() {
       (err) => console.error("Meals listener error:", err)
     );
 
-    // Real-time Sports Teams (Scores & Leaders)
     const unsubTeams = onSnapshot(
       collection(db, "sports_teams"),
       (snapshot) => {
@@ -223,7 +214,6 @@ export default function App() {
       ? 0
       : Math.max(0, announcements.length - lastSeenAlertCount);
 
-  // Derive Sports Standings from Synced Attendees + Firestore sports_teams
   const myTeamName = String(currentUser?.["Sports Team"] || "").trim();
 
   const allTeamNamesSet = new Set();
@@ -253,7 +243,6 @@ export default function App() {
     })
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
 
-  // Assign dense/competition ranks (ties share the same rank)
   let currentRank = 1;
   const leaderboard = rankedTeams.map((team, idx) => {
     if (idx > 0 && team.score < rankedTeams[idx - 1].score) {
@@ -266,7 +255,6 @@ export default function App() {
     (t) => t.name.toLowerCase() === myTeamName.toLowerCase()
   );
 
-  // Admin: Update Team Score or Leader
   const handleAdjustTeamScore = async (teamName, delta) => {
     const existing = teamMeta[teamName] || {};
     const nextScore = Math.max(0, Number(existing.score || 0) + delta);
@@ -383,7 +371,7 @@ export default function App() {
   // 1. LOGIN SCREEN
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] flex flex-col items-center justify-center p-5 font-sans">
+      <div className="min-h-dvh bg-[#F4F6F9] text-[#2C3038] flex flex-col items-center justify-center p-5 font-sans">
         <div className="w-full max-w-sm bg-[#F4F6F9] rounded-3xl p-7 shadow-[8px_8px_18px_#d8dde6,-8px_-8px_18px_#ffffff] border border-white/80 text-center">
           <div className="w-20 h-20 mx-auto mb-4 rounded-2xl bg-[#F4F6F9] shadow-[5px_5px_12px_#d8dde6,-5px_-5px_12px_#ffffff] p-2 flex items-center justify-center border border-white overflow-hidden">
             <img
@@ -446,317 +434,277 @@ export default function App() {
         .includes(songSearch.toLowerCase())
   );
 
+  const isHomeLocked = activeTab === "pass";
+
   // 2. MAIN APP SHELL
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans">
-      <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
-        {/* Compact Inline Brand & Exit Strip */}
-        <div className="flex items-center justify-between px-1">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#F4F6F9] shadow-[3px_3px_7px_#d8dde6,-3px_-3px_7px_#ffffff] p-1 flex items-center justify-center border border-white overflow-hidden">
-              <img
-                src="/logo.png"
-                alt="Agape Logo"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-black tracking-tight text-[#2C3038]">
-                AGAPE <span className="text-[#FF5E1A]">2026</span>
-              </span>
-              {isAdmin && (
-                <span className="px-2 py-0.5 text-[9px] font-extrabold uppercase rounded-full bg-[#FF5E1A]/15 text-[#FF5E1A]">
-                  Admin
-                </span>
-              )}
-            </div>
+    <div
+      className={`${
+        isHomeLocked ? "h-dvh overflow-hidden flex flex-col" : "min-h-dvh pb-24"
+      } bg-[#F4F6F9] text-[#2C3038] font-sans`}
+    >
+      {/* Fixed Top Brand & Exit Strip */}
+      <header className="shrink-0 max-w-md w-full mx-auto px-4 pt-2.5 pb-1.5 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-[#F4F6F9] shadow-[3px_3px_6px_#d8dde6,-3px_-3px_6px_#ffffff] p-0.5 flex items-center justify-center border border-white overflow-hidden">
+            <img
+              src="/logo.png"
+              alt="Agape Logo"
+              className="w-full h-full object-contain"
+            />
           </div>
-
-          <button
-            onClick={handleLogout}
-            title="Log out"
-            className="px-2.5 py-1.5 rounded-xl bg-[#F4F6F9] shadow-[3px_3px_7px_#d8dde6,-3px_-3px_7px_#ffffff] text-[11px] font-bold text-[#2C3038]/70 hover:text-[#FF5E1A] flex items-center gap-1.5 active:scale-95 transition"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Exit</span>
-          </button>
+          <span className="text-xs font-black tracking-tight text-[#2C3038]">
+            AGAPE <span className="text-[#FF5E1A]">2026</span>
+          </span>
+          {isAdmin && (
+            <span className="px-1.5 py-0.5 text-[9px] font-extrabold uppercase rounded-full bg-[#FF5E1A]/15 text-[#FF5E1A]">
+              Admin
+            </span>
+          )}
         </div>
 
-        {/* TAB 1: HOME */}
+        <button
+          onClick={handleLogout}
+          title="Log out"
+          className="px-2 py-1 rounded-lg bg-[#F4F6F9] shadow-[3px_3px_6px_#d8dde6,-3px_-3px_6px_#ffffff] text-[10px] font-bold text-[#2C3038]/70 hover:text-[#FF5E1A] flex items-center gap-1 active:scale-95 transition"
+        >
+          <LogOut className="w-3 h-3" />
+          <span>Exit</span>
+        </button>
+      </header>
+
+      {/* Main Content */}
+      <main
+        className={`max-w-md w-full mx-auto px-4 ${
+          isHomeLocked
+            ? "flex-1 min-h-0 overflow-hidden pb-16 flex flex-col justify-between gap-2"
+            : "pt-2 space-y-3.5"
+        }`}
+      >
+        {/* TAB 1: SINGLE-SCREEN FIXED HOME */}
         {activeTab === "pass" && (
-          <div className="space-y-4">
-            {/* Digital Pass Card */}
-            <div className="rounded-3xl p-5 bg-[#F4F6F9] shadow-[7px_7px_16px_#d8dde6,-7px_-7px_16px_#ffffff] border border-white">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#FF5E1A]">
-                    Official Retreat Pass
-                  </span>
-                  <h2 className="text-2xl font-black text-[#2C3038] mt-0.5">
+          <>
+            {/* Compact Retreat Pass Card */}
+            <div className="shrink-0 rounded-2xl p-3 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white">
+              <div className="flex justify-between items-center mb-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[9px] font-extrabold uppercase tracking-wider text-[#FF5E1A]">
+                      Official Pass
+                    </span>
+                    <span className="text-[10px] font-bold text-[#2C3038]/55 truncate">
+                      • {currentUser.Category} • {currentUser.Gender} •{" "}
+                      {currentUser["Phone Number"]}
+                    </span>
+                  </div>
+                  <h2 className="text-lg font-black text-[#2C3038] leading-tight">
                     {currentUser.Name}
                   </h2>
-                  <p className="text-xs font-bold text-[#2C3038]/60 mt-0.5">
-                    {currentUser.Category} • {currentUser.Gender} •{" "}
-                    {currentUser["Phone Number"]}
-                  </p>
                 </div>
-                <div className="px-3 py-1.5 rounded-xl bg-[#FF5E1A] text-white text-xs font-black shadow-md">
+                <div className="px-2.5 py-1 rounded-xl bg-[#FF5E1A] text-white text-[11px] font-black shadow shrink-0">
                   #{currentUser["Room Number"] || "TBA"}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_7px_#d8dde6,inset_-3px_-3px_7px_#ffffff]">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
-                    <Bus className="w-3.5 h-3.5 text-[#FF5E1A]" />
-                    Bus Number
-                  </div>
-                  <p className="text-sm font-black text-[#2C3038] mt-1">
-                    Bus {currentUser["Bus Number"] || "TBA"}
-                  </p>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="px-2.5 py-1.5 rounded-xl bg-[#F4F6F9] shadow-[inset_2px_2px_5px_#d8dde6,inset_-2px_-2px_5px_#ffffff] flex items-center justify-between">
+                  <span className="text-[9px] font-bold uppercase text-[#2C3038]/50 flex items-center gap-1">
+                    <Bus className="w-3 h-3 text-[#FF5E1A]" /> Bus
+                  </span>
+                  <span className="text-xs font-black text-[#2C3038]">
+                    {currentUser["Bus Number"] || "TBA"}
+                  </span>
                 </div>
 
-                <div className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_7px_#d8dde6,inset_-3px_-3px_7px_#ffffff]">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
-                    <MapPin className="w-3.5 h-3.5 text-[#FF5E1A]" />
-                    Boarding Point
-                  </div>
-                  <p className="text-sm font-black text-[#2C3038] mt-1">
+                <div className="px-2.5 py-1.5 rounded-xl bg-[#F4F6F9] shadow-[inset_2px_2px_5px_#d8dde6,inset_-2px_-2px_5px_#ffffff] flex items-center justify-between">
+                  <span className="text-[9px] font-bold uppercase text-[#2C3038]/50 flex items-center gap-1">
+                    <MapPin className="w-3 h-3 text-[#FF5E1A]" /> Point
+                  </span>
+                  <span className="text-xs font-black text-[#2C3038] truncate ml-1">
                     {currentUser["Boarding Point"] || "TBA"}
-                  </p>
+                  </span>
                 </div>
 
-                <div className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_7px_#d8dde6,inset_-3px_-3px_7px_#ffffff]">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
-                    <UserCheck className="w-3.5 h-3.5 text-[#FF5E1A]" />
-                    Bus Leader
-                  </div>
-                  <p className="text-sm font-black text-[#2C3038] mt-1">
+                <div className="px-2.5 py-1.5 rounded-xl bg-[#F4F6F9] shadow-[inset_2px_2px_5px_#d8dde6,inset_-2px_-2px_5px_#ffffff] flex items-center justify-between">
+                  <span className="text-[9px] font-bold uppercase text-[#2C3038]/50 flex items-center gap-1">
+                    <UserCheck className="w-3 h-3 text-[#FF5E1A]" /> Leader
+                  </span>
+                  <span className="text-xs font-black text-[#2C3038] truncate ml-1">
                     {currentUser["Bus Leader"] || "TBA"}
-                  </p>
+                  </span>
                 </div>
 
-                <div className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_7px_#d8dde6,inset_-3px_-3px_7px_#ffffff]">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
-                    <Home className="w-3.5 h-3.5 text-[#FF5E1A]" />
-                    Room Number
-                  </div>
-                  <p className="text-sm font-black text-[#2C3038] mt-1">
-                    Room {currentUser["Room Number"] || "TBA"}
-                  </p>
+                <div className="px-2.5 py-1.5 rounded-xl bg-[#F4F6F9] shadow-[inset_2px_2px_5px_#d8dde6,inset_-2px_-2px_5px_#ffffff] flex items-center justify-between">
+                  <span className="text-[9px] font-bold uppercase text-[#2C3038]/50 flex items-center gap-1">
+                    <Home className="w-3 h-3 text-[#FF5E1A]" /> Room
+                  </span>
+                  <span className="text-xs font-black text-[#2C3038]">
+                    {currentUser["Room Number"] || "TBA"}
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Live Announcements Feed on Home */}
-            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-black text-[#2C3038]">
-                  <Megaphone className="w-4 h-4 text-[#FF5E1A]" />
-                  <span>Announcements</span>
+            {/* Single Latest Announcement Strip */}
+            <div className="shrink-0 rounded-2xl px-3 py-2 bg-[#F4F6F9] shadow-[5px_5px_12px_#d8dde6,-5px_-5px_12px_#ffffff] border border-white">
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-1.5 text-[10px] font-black uppercase text-[#2C3038]">
+                  <Megaphone className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                  <span>Latest Announcement</span>
                   {unreadAlertsCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#FF5E1A] text-white text-[10px] font-black">
+                    <span className="px-1.5 py-0.2 rounded-full bg-[#FF5E1A] text-white text-[9px] font-black">
                       {unreadAlertsCount} New
                     </span>
                   )}
                 </div>
                 <button
                   onClick={() => setActiveTab("alerts")}
-                  className="text-[11px] font-extrabold text-[#FF5E1A]"
+                  className="text-[10px] font-extrabold text-[#FF5E1A]"
                 >
                   All ({announcements.length}) →
                 </button>
               </div>
 
               {announcements.length === 0 ? (
-                <p className="text-xs font-semibold text-[#2C3038]/60 bg-[#F4F6F9] p-3 rounded-2xl shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff]">
+                <p className="text-[11px] font-semibold text-[#2C3038]/60 truncate">
                   No announcements posted yet.
                 </p>
               ) : (
-                <div className="space-y-2">
-                  {announcements.slice(0, 2).map((ann, idx) => (
-                    <div
-                      key={ann.id}
-                      className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff]"
-                    >
-                      <div className="flex items-center justify-between text-[10px] font-extrabold uppercase text-[#FF5E1A] mb-0.5">
-                        <span>{idx === 0 ? "Latest Alert" : "Update"}</span>
-                        {ann.author && (
-                          <span className="text-[#2C3038]/50 normal-case font-bold">
-                            {ann.author}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs font-bold text-[#2C3038] leading-snug">
-                        {ann.text}
-                      </p>
-                    </div>
-                  ))}
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[#F4F6F9] shadow-[inset_2px_2px_5px_#d8dde6,inset_-2px_-2px_5px_#ffffff]">
+                  <p className="text-xs font-bold text-[#2C3038] truncate">
+                    {announcements[0].text}
+                  </p>
+                  {announcements[0].author && (
+                    <span className="text-[10px] font-bold text-[#2C3038]/50 shrink-0">
+                      {announcements[0].author}
+                    </span>
+                  )}
                 </div>
               )}
             </div>
 
-            {/* Sports Team Squad & Live Rankings */}
-            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3.5">
-              {/* My Team Banner */}
-              <div className="p-4 rounded-2xl bg-[#2C3038] text-white space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-[#FF5E1A]/20 text-[#FF5E1A]">
-                      <Trophy className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-white/60 block">
-                        My Sports Squad
-                      </span>
-                      <span className="text-lg font-black tracking-wide">
-                        {myTeamName ? `Team ${myTeamName}` : "Unassigned"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {myTeamData && (
-                    <div className="text-right">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#FF5E1A] text-white text-[11px] font-black">
+            {/* Compact Sports Squad + Live Standings Card */}
+            <div className="flex-1 min-h-0 rounded-2xl p-3 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex flex-col justify-between gap-2 overflow-hidden">
+              {/* My Team Summary Bar */}
+              <div className="shrink-0 px-3 py-2 rounded-xl bg-[#2C3038] text-white flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <Trophy className="w-3.5 h-3.5 text-[#FF5E1A] shrink-0" />
+                    <span className="text-sm font-black tracking-wide truncate">
+                      {myTeamName ? `Team ${myTeamName}` : "Unassigned"}
+                    </span>
+                    {myTeamData && (
+                      <span className="px-2 py-0.2 rounded-full bg-[#FF5E1A] text-white text-[10px] font-black shrink-0">
                         Rank #{myTeamData.rank}
                       </span>
-                      <span className="block text-sm font-black text-white mt-1">
-                        {myTeamData.score} pts
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Team Leader Status */}
-                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
-                  <span className="text-white/65 font-semibold flex items-center gap-1.5">
-                    <Crown className="w-3.5 h-3.5 text-[#FF5E1A]" />
-                    Team Leader
-                  </span>
-                  <span className="font-extrabold text-white">
-                    {myTeamData?.leader
-                      ? myTeamData.leader
-                      : "To Be Announced"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Squad Members Roster */}
-              {myTeamData && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#2C3038]/60 flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-[#FF5E1A]" />
-                      Squad Members ({myTeamData.members.length})
-                    </span>
-                    {myTeamData.members.length > 8 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllSquad(!showAllSquad)}
-                        className="text-[11px] font-extrabold text-[#FF5E1A] flex items-center gap-0.5"
-                      >
-                        {showAllSquad ? (
-                          <>
-                            Show Less <ChevronUp className="w-3.5 h-3.5" />
-                          </>
-                        ) : (
-                          <>
-                            View All <ChevronDown className="w-3.5 h-3.5" />
-                          </>
-                        )}
-                      </button>
                     )}
                   </div>
+                  <div className="text-[10px] text-white/70 font-semibold flex items-center gap-1 mt-0.5 truncate">
+                    <Crown className="w-3 h-3 text-[#FF5E1A] shrink-0" />
+                    <span>
+                      Leader:{" "}
+                      <strong className="text-white">
+                        {myTeamData?.leader || "To Be Announced"}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
 
+                {myTeamData && (
+                  <div className="text-right shrink-0">
+                    <span className="text-base font-black text-[#FF5E1A] leading-none block">
+                      {myTeamData.score}
+                    </span>
+                    <span className="text-[9px] font-bold uppercase text-white/60">
+                      pts
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Horizontal Squad Roster Strip */}
+              {myTeamData && (
+                <div className="shrink-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                  <span className="text-[9px] font-extrabold uppercase text-[#2C3038]/55 flex items-center gap-1 shrink-0">
+                    <Users className="w-3 h-3 text-[#FF5E1A]" />
+                    Squad ({myTeamData.members.length}):
+                  </span>
                   {myTeamData.members.length === 0 ? (
-                    <p className="text-xs font-semibold text-[#2C3038]/50 px-1">
-                      Sync all attendees from your sheet to see your full squad roster.
-                    </p>
+                    <span className="text-[10px] font-semibold text-[#2C3038]/50">
+                      Sync sheet for full roster
+                    </span>
                   ) : (
-                    <div className="flex flex-wrap gap-1.5">
-                      {(showAllSquad
-                        ? myTeamData.members
-                        : myTeamData.members.slice(0, 8)
-                      ).map((member) => {
-                        const isMe =
-                          String(member["Phone Number"]) ===
-                          String(currentUser["Phone Number"]);
-                        const isLeader =
-                          myTeamData.leader &&
-                          String(member.Name || "").toLowerCase() ===
-                            myTeamData.leader.toLowerCase();
-                        return (
-                          <span
-                            key={member.id || member["Phone Number"]}
-                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 ${
-                              isMe
-                                ? "bg-[#FF5E1A]/15 text-[#FF5E1A] border border-[#FF5E1A]/30"
-                                : "bg-[#F4F6F9] text-[#2C3038] shadow-[inset_2px_2px_4px_#d8dde6,inset_-2px_-2px_4px_#ffffff]"
-                            }`}
-                          >
-                            {isLeader && <Crown className="w-3 h-3 text-[#FF5E1A]" />}
-                            {member.Name}
-                            {isMe ? " (You)" : ""}
-                          </span>
-                        );
-                      })}
-                    </div>
+                    myTeamData.members.map((member) => {
+                      const isMe =
+                        String(member["Phone Number"]) ===
+                        String(currentUser["Phone Number"]);
+                      const isLeader =
+                        myTeamData.leader &&
+                        String(member.Name || "").toLowerCase() ===
+                          myTeamData.leader.toLowerCase();
+                      return (
+                        <span
+                          key={member.id || member["Phone Number"]}
+                          className={`px-2 py-0.5 rounded-lg text-[10px] font-bold shrink-0 flex items-center gap-1 ${
+                            isMe
+                              ? "bg-[#FF5E1A]/15 text-[#FF5E1A] border border-[#FF5E1A]/30"
+                              : "bg-[#F4F6F9] text-[#2C3038] shadow-[inset_2px_2px_4px_#d8dde6,inset_-2px_-2px_4px_#ffffff]"
+                          }`}
+                        >
+                          {isLeader && <Crown className="w-2.5 h-2.5 text-[#FF5E1A]" />}
+                          {member.Name}
+                          {isMe ? " (You)" : ""}
+                        </span>
+                      );
+                    })
                   )}
                 </div>
               )}
 
-              {/* Live Team Rankings */}
-              {leaderboard.length > 0 && (
-                <div className="space-y-2 pt-1">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#2C3038]/60 block">
-                    Live Team Standings
-                  </span>
-                  <div className="space-y-1.5">
-                    {leaderboard.map((team) => {
-                      const isMyTeam =
-                        team.name.toLowerCase() === myTeamName.toLowerCase();
-                      return (
-                        <div
-                          key={team.name}
-                          className={`px-3 py-2.5 rounded-2xl flex items-center justify-between text-xs ${
-                            isMyTeam
-                              ? "bg-[#FF5E1A]/10 border border-[#FF5E1A]/30"
-                              : "bg-[#F4F6F9] shadow-[inset_2px_2px_5px_#d8dde6,inset_-2px_-2px_5px_#ffffff]"
+              {/* Compact Team Rankings List */}
+              <div className="flex-1 min-h-0 flex flex-col gap-1 overflow-y-auto pr-0.5">
+                <span className="text-[9px] font-extrabold uppercase tracking-wider text-[#2C3038]/55 shrink-0">
+                  Team Rankings
+                </span>
+                {leaderboard.map((team) => {
+                  const isMyTeam =
+                    team.name.toLowerCase() === myTeamName.toLowerCase();
+                  return (
+                    <div
+                      key={team.name}
+                      className={`px-2.5 py-1.5 rounded-xl flex items-center justify-between text-xs shrink-0 ${
+                        isMyTeam
+                          ? "bg-[#FF5E1A]/10 border border-[#FF5E1A]/30"
+                          : "bg-[#F4F6F9] shadow-[inset_2px_2px_4px_#d8dde6,inset_-2px_-2px_4px_#ffffff]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-5 h-5 rounded-md font-black text-[10px] flex items-center justify-center shrink-0 ${
+                            team.rank === 1
+                              ? "bg-[#FF5E1A] text-white"
+                              : "bg-[#2C3038]/10 text-[#2C3038]"
                           }`}
                         >
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              className={`w-6 h-6 rounded-lg font-black text-[11px] flex items-center justify-center ${
-                                team.rank === 1
-                                  ? "bg-[#FF5E1A] text-white"
-                                  : "bg-[#2C3038]/10 text-[#2C3038]"
-                              }`}
-                            >
-                              #{team.rank}
-                            </span>
-                            <div>
-                              <span className="font-black text-[#2C3038]">
-                                Team {team.name}
-                              </span>
-                              <span className="block text-[10px] font-semibold text-[#2C3038]/55">
-                                {team.leader
-                                  ? `Leader: ${team.leader}`
-                                  : "Leader: TBA"}
-                              </span>
-                            </div>
-                          </div>
+                          #{team.rank}
+                        </span>
+                        <span className="font-black text-xs text-[#2C3038] truncate">
+                          Team {team.name}
+                        </span>
+                        <span className="text-[10px] font-semibold text-[#2C3038]/55 truncate">
+                          • {team.leader || "TBA"}
+                        </span>
+                      </div>
 
-                          <span className="font-black text-sm text-[#FF5E1A]">
-                            {team.score} <span className="text-[10px]">pts</span>
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+                      <span className="font-black text-xs text-[#FF5E1A] shrink-0 ml-2">
+                        {team.score} pts
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          </>
         )}
 
         {/* TAB 2: ANNOUNCEMENTS (ALERTS) */}
@@ -995,7 +943,6 @@ export default function App() {
               Admin Control Center
             </h2>
 
-            {/* Sports Teams Score & Leader Control */}
             <div className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-extrabold uppercase text-[#2C3038]/70 flex items-center gap-1.5">
@@ -1004,7 +951,6 @@ export default function App() {
                 </span>
               </div>
 
-              {/* Add a Team Manually if Needed */}
               <form onSubmit={handleAddTeam} className="flex gap-2">
                 <input
                   type="text"
@@ -1063,7 +1009,6 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Set / Update Team Leader */}
                       <div className="flex gap-2">
                         <input
                           type="text"
@@ -1091,7 +1036,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Broadcast Announcement */}
             <form
               onSubmit={handlePostAnnouncement}
               className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3"
@@ -1114,7 +1058,6 @@ export default function App() {
               </button>
             </form>
 
-            {/* Active Alerts */}
             <div className="space-y-2">
               <h3 className="text-xs font-extrabold uppercase text-[#2C3038]/60">
                 Active Alerts ({announcements.length})
@@ -1146,7 +1089,7 @@ export default function App() {
       </main>
 
       {/* Bottom Navigation with Announcement Alert Badge */}
-      <nav className="fixed bottom-0 inset-x-0 bg-[#F4F6F9]/95 backdrop-blur-md border-t border-white px-2 py-2 z-40">
+      <nav className="fixed bottom-0 inset-x-0 bg-[#F4F6F9]/95 backdrop-blur-md border-t border-white px-2 py-1.5 z-40">
         <div className="max-w-md mx-auto flex items-center justify-around">
           <button
             onClick={() => setActiveTab("pass")}
@@ -1154,7 +1097,7 @@ export default function App() {
               activeTab === "pass" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
-            <UserCheck className="w-5 h-5" />
+            <UserCheck className="w-4 h-4" />
             Home
           </button>
 
@@ -1165,9 +1108,9 @@ export default function App() {
             }`}
           >
             <div className="relative">
-              <Bell className="w-5 h-5" />
+              <Bell className="w-4 h-4" />
               {unreadAlertsCount > 0 && (
-                <span className="-top-1.5 -right-2 absolute min-w-[16px] h-4 px-1 rounded-full bg-[#FF5E1A] text-white text-[9px] font-black flex items-center justify-center shadow">
+                <span className="-top-1.5 -right-2 absolute min-w-[15px] h-3.5 px-1 rounded-full bg-[#FF5E1A] text-white text-[9px] font-black flex items-center justify-center shadow">
                   {unreadAlertsCount}
                 </span>
               )}
@@ -1181,7 +1124,7 @@ export default function App() {
               activeTab === "schedule" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
-            <Clock className="w-5 h-5" />
+            <Clock className="w-4 h-4" />
             Schedule
           </button>
 
@@ -1191,7 +1134,7 @@ export default function App() {
               activeTab === "songs" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
-            <Music className="w-5 h-5" />
+            <Music className="w-4 h-4" />
             Songs
           </button>
 
@@ -1201,7 +1144,7 @@ export default function App() {
               activeTab === "connect" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
-            <MessageSquare className="w-5 h-5" />
+            <MessageSquare className="w-4 h-4" />
             Connect
           </button>
 
@@ -1212,7 +1155,7 @@ export default function App() {
                 activeTab === "admin" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
               }`}
             >
-              <ShieldCheck className="w-5 h-5" />
+              <ShieldCheck className="w-4 h-4" />
               Admin
             </button>
           )}
