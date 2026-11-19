@@ -8,9 +8,6 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
-  query,
-  where,
-  orderBy,
   onSnapshot,
   serverTimestamp,
 } from "firebase/firestore";
@@ -91,17 +88,14 @@ export default function App() {
 
     const fetchInitialData = async () => {
       try {
-        // Attendees
         const attSnap = await getDocs(collection(db, "attendees"));
         const attList = attSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
         if (attList.length > 0) setAttendees(attList);
 
-        // Songs
         const songSnap = await getDocs(collection(db, "songs"));
         const songList = songSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
         if (songList.length > 0) setSongs(songList);
 
-        // Schedule
         const schedSnap = await getDocs(collection(db, "schedule"));
         const schedList = schedSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
         if (schedList.length > 0) setSchedule(schedList);
@@ -112,7 +106,6 @@ export default function App() {
 
     fetchInitialData();
 
-    // Real-time Announcements
     const unsubAnn = onSnapshot(
       collection(db, "announcements"),
       (snapshot) => {
@@ -123,7 +116,6 @@ export default function App() {
       (err) => console.error("Announcements listener error:", err)
     );
 
-    // Real-time Meal / Prayer Matchmaking
     const unsubMeals = onSnapshot(
       collection(db, "meal_matches"),
       (snapshot) => {
@@ -140,7 +132,6 @@ export default function App() {
     };
   }, [currentUser]);
 
-  // Handle Passwordless Phone Login
   const handleLogin = async (e) => {
     e.preventDefault();
     setErrorMsg("");
@@ -190,7 +181,6 @@ export default function App() {
     String(currentUser?.IsAdmin || "").toUpperCase() === "TRUE" ||
     currentUser?.IsAdmin === true;
 
-  // Admin: Post Announcement
   const handlePostAnnouncement = async (e) => {
     e.preventDefault();
     if (!newAnnouncement.trim()) return;
@@ -214,7 +204,6 @@ export default function App() {
     }
   };
 
-  // Meal & Prayer Companion Matchmaking
   const handleCreateMealRequest = async (e) => {
     e.preventDefault();
     try {
@@ -246,19 +235,16 @@ export default function App() {
     }
   };
 
-  // ==========================================
-  // 1. LOGIN SCREEN (WITH LOGO)
-  // ==========================================
+  // 1. LOGIN SCREEN
   if (!currentUser) {
     return (
       <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] flex flex-col items-center justify-center p-6 font-sans">
         <div className="w-full max-w-sm bg-[#F4F6F9] rounded-3xl p-8 shadow-[10px_10px_24px_#d8dde6,-10px_-10px_24px_#ffffff] border border-white/80 text-center">
-          {/* Agape Logo */}
-          <div className="w-24 h-24 mx-auto mb-5 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] p-2 flex items-center justify-center border border-white overflow-hidden">
+          <div className="w-20 h-20 mx-auto mb-5 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] p-2 flex items-center justify-center border border-white overflow-hidden">
             <img
               src="/logo.png"
               alt="Agape Logo"
-              className="w-full h-full object-contain rounded-xl"
+              className="w-full h-full object-contain"
             />
           </div>
 
@@ -305,7 +291,6 @@ export default function App() {
     );
   }
 
-  // Filter songs
   const filteredSongs = songs.filter(
     (s) =>
       String(s.Title || s.title || "")
@@ -316,20 +301,16 @@ export default function App() {
         .includes(songSearch.toLowerCase())
   );
 
-  // ==========================================
-  // 2. MAIN APP SHELL (WITH TOP BAR LOGO)
-  // ==========================================
+  // 2. MAIN APP SHELL
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans">
-      {/* Top Header Bar */}
+    <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-28 font-sans">
       <header className="sticky top-0 z-30 bg-[#F4F6F9]/90 backdrop-blur-md px-5 py-3.5 flex items-center justify-between border-b border-white shadow-sm">
         <div className="flex items-center gap-3">
-          {/* Header Logo */}
-          <div className="w-10 h-10 rounded-xl bg-[#F4F6F9] shadow-[4px_4px_8px_#d8dde6,-4px_-4px_8px_#ffffff] p-1 flex items-center justify-center border border-white overflow-hidden">
+          <div className="w-9 h-9 rounded-xl bg-[#F4F6F9] shadow-[4px_4px_8px_#d8dde6,-4px_-4px_8px_#ffffff] p-1.5 flex items-center justify-center border border-white overflow-hidden">
             <img
               src="/logo.png"
               alt="Agape Logo"
-              className="w-full h-full object-contain rounded-lg"
+              className="w-full h-full object-contain"
             />
           </div>
           <div>
@@ -358,9 +339,7 @@ export default function App() {
         </button>
       </header>
 
-      {/* Main Content Container */}
       <main className="max-w-md mx-auto px-5 pt-5 space-y-5">
-        {/* Live Announcements Banner */}
         {announcements.length > 0 && (
           <div className="p-4 rounded-2xl bg-[#2C3038] text-white shadow-lg flex items-start gap-3">
             <Sparkles className="w-5 h-5 text-[#FF5E1A] shrink-0 mt-0.5" />
@@ -376,7 +355,6 @@ export default function App() {
         {/* TAB 1: MY PASS */}
         {activeTab === "pass" && (
           <div className="space-y-5">
-            {/* Digital Pass Card */}
             <div className="rounded-3xl p-6 bg-[#F4F6F9] shadow-[8px_8px_20px_#d8dde6,-8px_-8px_20px_#ffffff] border border-white relative overflow-hidden">
               <div className="flex justify-between items-start mb-4">
                 <div>
@@ -396,7 +374,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Grid Details */}
               <div className="grid grid-cols-2 gap-3 mt-5">
                 <div className="p-3.5 rounded-2xl bg-[#F4F6F9] shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff]">
                   <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
@@ -439,7 +416,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Sports Team Banner */}
               <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-[#2C3038] to-[#3c424d] text-white flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-xl bg-[#FF5E1A]/20 text-[#FF5E1A]">
@@ -572,7 +548,6 @@ export default function App() {
               Meal & Prayer Match
             </h2>
 
-            {/* Post Request Form */}
             <form
               onSubmit={handleCreateMealRequest}
               className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3"
@@ -606,7 +581,6 @@ export default function App() {
               </button>
             </form>
 
-            {/* Open Invitations */}
             <div className="space-y-3">
               {mealRequests.map((item) => {
                 const isMatched = Boolean(item.partnerName);
@@ -658,7 +632,6 @@ export default function App() {
               Admin Control Center
             </h2>
 
-            {/* Broadcast Announcement */}
             <form
               onSubmit={handlePostAnnouncement}
               className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3"
@@ -681,7 +654,6 @@ export default function App() {
               </button>
             </form>
 
-            {/* Manage Announcements */}
             <div className="space-y-2">
               <h3 className="text-xs font-extrabold uppercase text-[#2C3038]/60">
                 Active Broadcasts ({announcements.length})
@@ -702,7 +674,6 @@ export default function App() {
               ))}
             </div>
 
-            {/* Synced Attendees Count */}
             <div className="p-4 rounded-2xl bg-[#2C3038] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <Users className="w-5 h-5 text-[#FF5E1A]" />
@@ -716,7 +687,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Bottom Navigation Bar */}
       <nav className="fixed bottom-0 inset-x-0 bg-[#F4F6F9]/95 backdrop-blur-md border-t border-white px-4 py-2.5 z-40">
         <div className="max-w-md mx-auto flex items-center justify-around">
           <button
