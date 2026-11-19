@@ -58,7 +58,6 @@ function SkeletonScreen() {
   return (
     <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans animate-pulse">
       <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
-        {/* Header Skeleton */}
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-[#e3e7ee]" />
@@ -67,7 +66,6 @@ function SkeletonScreen() {
           <div className="h-7 w-14 rounded-xl bg-[#e3e7ee]" />
         </div>
 
-        {/* Pass Card Skeleton */}
         <div className="rounded-3xl p-5 bg-[#F4F6F9] shadow-[7px_7px_16px_#d8dde6,-7px_-7px_16px_#ffffff] border border-white space-y-4">
           <div className="flex justify-between items-start">
             <div className="space-y-2">
@@ -86,14 +84,12 @@ function SkeletonScreen() {
           </div>
         </div>
 
-        {/* Announcements Skeleton */}
         <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5">
           <div className="h-3.5 w-32 rounded bg-[#e3e7ee]" />
           <div className="h-12 rounded-2xl bg-[#e3e7ee]/70" />
           <div className="h-12 rounded-2xl bg-[#e3e7ee]/70" />
         </div>
 
-        {/* Sports Squad Skeleton */}
         <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3">
           <div className="h-20 rounded-2xl bg-[#e3e7ee]" />
           <div className="h-11 rounded-2xl bg-[#e3e7ee]/70" />
@@ -112,13 +108,11 @@ export default function App() {
   const [errorMsg, setErrorMsg] = useState("");
   const [activeTab, setActiveTab] = useState("pass");
 
-  // PWA Install Prompt States
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isStandaloneMode, setIsStandaloneMode] = useState(false);
   const [installNotice, setInstallNotice] = useState("");
 
-  // Data States
   const [attendees, setAttendees] = useState([]);
   const [songs, setSongs] = useState([]);
   const [schedule, setSchedule] = useState([]);
@@ -127,7 +121,6 @@ export default function App() {
   const [teamMeta, setTeamMeta] = useState({});
   const [lastSeenAlertCount, setLastSeenAlertCount] = useState(0);
 
-  // UI Filter & Input States
   const [songSearch, setSongSearch] = useState("");
   const [selectedSong, setSelectedSong] = useState(null);
   const [newAnnouncement, setNewAnnouncement] = useState("");
@@ -135,7 +128,6 @@ export default function App() {
   const [selectedMealSlot, setSelectedMealSlot] = useState("Day 1 - Dinner");
   const [showAllSquad, setShowAllSquad] = useState(false);
 
-  // Admin Team Edit States
   const [leaderDrafts, setLeaderDrafts] = useState({});
   const [newTeamName, setNewTeamName] = useState("");
 
@@ -146,7 +138,11 @@ export default function App() {
         "Agape 2026 is already installed on your phone. Opening the app now."
       );
     }
-    window.open(window.location.origin + "/?launched=1", "_blank", "noopener,noreferrer");
+    window.open(
+      window.location.origin + "/?launched=1",
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   useEffect(() => {
@@ -161,7 +157,6 @@ export default function App() {
     const seen = Number(localStorage.getItem("agape_seen_alerts") || "0");
     setLastSeenAlertCount(seen);
 
-    // Detect if currently running inside the standalone installed app
     const runningStandalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       window.navigator.standalone === true;
@@ -174,7 +169,6 @@ export default function App() {
       setIsInstalled(true);
     }
 
-    // Also check getInstalledRelatedApps if supported by browser
     if ("getInstalledRelatedApps" in navigator) {
       navigator
         .getInstalledRelatedApps()
@@ -187,10 +181,8 @@ export default function App() {
         .catch(() => {});
     }
 
-    // Grab prompt if captured in index.html before React mounted
     if (window.deferredInstallPrompt) {
       setDeferredPrompt(window.deferredInstallPrompt);
-      // If browser fired beforeinstallprompt, app is not currently installed
       localStorage.removeItem("agape_pwa_installed");
       setIsInstalled(false);
     }
@@ -220,7 +212,11 @@ export default function App() {
         "Agape 2026 is installed! Opening the app now (or launch Agape 2026 from your home screen)..."
       );
       setTimeout(() => {
-        window.open(window.location.origin + "/?launched=1", "_blank", "noopener,noreferrer");
+        window.open(
+          window.location.origin + "/?launched=1",
+          "_blank",
+          "noopener,noreferrer"
+        );
       }, 600);
     };
 
@@ -239,7 +235,6 @@ export default function App() {
     setInstallNotice("");
     const promptEvent = deferredPrompt || window.deferredInstallPrompt;
 
-    // 1. If browser has an active install prompt ready, trigger 1-click install
     if (promptEvent) {
       promptEvent.prompt();
       const { outcome } = await promptEvent.userChoice;
@@ -255,13 +250,11 @@ export default function App() {
       return;
     }
 
-    // 2. If already installed on the phone, show alert and automatically open the app
     if (isInstalled || localStorage.getItem("agape_pwa_installed") === "true") {
       launchInstalledApp(true);
       return;
     }
 
-    // 3. Fallback guidance for iOS Safari or browsers without prompt support
     const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
     if (isIos) {
       setInstallNotice(
@@ -554,12 +547,10 @@ export default function App() {
     }
   };
 
-  // Show Skeleton Screen during login verification
   if (loading) {
     return <SkeletonScreen />;
   }
 
-  // 1. LOGIN SCREEN (WITH 1-CLICK INSTALL & ALREADY-INSTALLED OPEN FLOW)
   if (!currentUser) {
     return (
       <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] flex flex-col items-center justify-center p-5 font-sans">
@@ -611,7 +602,6 @@ export default function App() {
             </button>
           </form>
 
-          {/* Install / Open Installed App Option when opened in browser */}
           {!isStandaloneMode && (
             <div className="mt-5 pt-4 border-t border-[#2C3038]/10 space-y-2">
               <button
@@ -636,7 +626,6 @@ export default function App() {
     );
   }
 
-  // Show Skeleton Screen while initial Firestore data is loading
   if (dataLoading) {
     return <SkeletonScreen />;
   }
@@ -651,11 +640,9 @@ export default function App() {
         .includes(songSearch.toLowerCase())
   );
 
-  // 2. MAIN APP SHELL
   return (
     <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans">
       <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
-        {/* Compact Inline Brand & Exit Strip */}
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-[#F4F6F9] shadow-[3px_3px_7px_#d8dde6,-3px_-3px_7px_#ffffff] p-1 flex items-center justify-center border border-white overflow-hidden">
@@ -690,7 +677,6 @@ export default function App() {
         {/* TAB 1: HOME (LOCKED — NO CHANGES) */}
         {activeTab === "pass" && (
           <div className="space-y-4">
-            {/* Digital Pass Card */}
             <div className="rounded-3xl p-5 bg-[#F4F6F9] shadow-[7px_7px_16px_#d8dde6,-7px_-7px_16px_#ffffff] border border-white">
               <div className="flex justify-between items-start mb-4">
                 <div>
@@ -753,7 +739,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Live Announcements Feed on Home */}
             <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-black text-[#2C3038]">
@@ -801,7 +786,6 @@ export default function App() {
               )}
             </div>
 
-            {/* Sports Team Squad & Live Rankings */}
             <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3.5">
               <div className="p-4 rounded-2xl bg-[#2C3038] text-white space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -960,7 +944,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 2: ANNOUNCEMENTS (ALERTS) */}
         {activeTab === "alerts" && (
           <div className="space-y-3.5">
             <div className="flex items-center justify-between">
@@ -1002,7 +985,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 3: SCHEDULE */}
         {activeTab === "schedule" && (
           <div className="space-y-3.5">
             <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
@@ -1042,7 +1024,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 4: SONGBOOK */}
         {activeTab === "songs" && (
           <div className="space-y-3.5">
             <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
@@ -1104,7 +1085,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 5: MEAL & PRAYER MATCHMAKING */}
         {activeTab === "connect" && (
           <div className="space-y-3.5">
             <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
@@ -1188,7 +1168,6 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 6: ADMIN PANEL */}
         {activeTab === "admin" && isAdmin && (
           <div className="space-y-4">
             <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
@@ -1341,7 +1320,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Bottom Navigation with Announcement Alert Badge */}
       <nav className="fixed bottom-0 inset-x-0 bg-[#F4F6F9]/95 backdrop-blur-md border-t border-white px-2 py-2 z-40">
         <div className="max-w-md mx-auto flex items-center justify-around">
           <button
