@@ -6,6 +6,7 @@ import {
   getDoc,
   getDocs,
   addDoc,
+  setDoc,
   updateDoc,
   deleteDoc,
   onSnapshot,
@@ -30,12 +31,11 @@ import {
   CheckCircle2,
   Clock,
   Bell,
-  Mountain,
-  Calendar,
   Megaphone,
-  CheckSquare,
-  Square,
-  Timer,
+  Users,
+  Crown,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 const FALLBACK_USERS = {
@@ -53,14 +53,6 @@ const FALLBACK_USERS = {
   },
 };
 
-const PACKING_ITEMS = [
-  { id: "id_card", label: "ID & Retreat Pass Ready" },
-  { id: "jacket", label: "Warm Jacket / Sweater (Yelagiri)" },
-  { id: "bible", label: "Bible, Notebook & Pen" },
-  { id: "essentials", label: "Toiletries, Meds & Water Bottle" },
-  { id: "sports", label: "Sports Shoes & Team Outfit" },
-];
-
 export default function App() {
   const [phoneInput, setPhoneInput] = useState("");
   const [currentUser, setCurrentUser] = useState(null);
@@ -74,8 +66,8 @@ export default function App() {
   const [schedule, setSchedule] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
   const [mealRequests, setMealRequests] = useState([]);
+  const [teamMeta, setTeamMeta] = useState({}); // { Tiger: { score: 120, leader: "John" } }
   const [lastSeenAlertCount, setLastSeenAlertCount] = useState(0);
-  const [checkedItems, setCheckedItems] = useState({});
 
   // UI Filter & Input States
   const [songSearch, setSongSearch] = useState("");
@@ -83,8 +75,13 @@ export default function App() {
   const [newAnnouncement, setNewAnnouncement] = useState("");
   const [mealNote, setMealNote] = useState("");
   const [selectedMealSlot, setSelectedMealSlot] = useState("Day 1 - Dinner");
+  const [showAllSquad, setShowAllSquad] = useState(false);
 
-  // Restore cached session, seen alerts, and checklist on load
+  // Admin Team Edit States
+  const [leaderDrafts, setLeaderDrafts] = useState({});
+  const [newTeamName, setNewTeamName] = useState("");
+
+  // Restore cached session & seen alerts on load
   useEffect(() => {
     const savedUser = localStorage.getItem("agape_user");
     if (savedUser) {
@@ -96,15 +93,6 @@ export default function App() {
     }
     const seen = Number(localStorage.getItem("agape_seen_alerts") || "0");
     setLastSeenAlertCount(seen);
-
-    const savedChecklist = localStorage.getItem("agape_checklist");
-    if (savedChecklist) {
-      try {
-        setCheckedItems(JSON.parse(savedChecklist));
-      } catch {
-        localStorage.removeItem("agape_checklist");
-      }
-    }
   }, []);
 
   // Mark announcements as read when opening the Alerts tab
@@ -139,6 +127,7 @@ export default function App() {
 
     fetchInitialData();
 
+    // Real-time Announcements
     const unsubAnn = onSnapshot(
       collection(db, "announcements"),
       (snapshot) => {
@@ -149,6 +138,7 @@ export default function App() {
       (err) => console.error("Announcements listener error:", err)
     );
 
+    // Real-time Meal / Prayer Matchmaking
     const unsubMeals = onSnapshot(
       collection(db, "meal_matches"),
       (snapshot) => {
@@ -159,9 +149,23 @@ export default function App() {
       (err) => console.error("Meals listener error:", err)
     );
 
+    // Real-time Sports Teams (Scores & Leaders)
+    const unsubTeams = onSnapshot(
+      collection(db, "sports_teams"),
+      (snapshot) => {
+        const map = {};
+        snapshot.docs.forEach((d) => {
+          map[d.id] = d.data();
+        });
+        setTeamMeta(map);
+      },
+      (err) => console.error("Sports teams listener error:", err)
+    );
+
     return () => {
       unsubAnn();
       unsubMeals();
+      unsubTeams();
     };
   }, [currentUser]);
 
@@ -210,12 +214,6 @@ export default function App() {
     setActiveTab("pass");
   };
 
-  const toggleChecklistItem = (id) => {
-    const updated = { ...checkedItems, [id]: !checkedItems[id] };
-    setCheckedItems(updated);
-    localStorage.setItem("agape_checklist", JSON.stringify(updated));
-  };
-
   const isAdmin =
     String(currentUser?.IsAdmin || "").toUpperCase() === "TRUE" ||
     currentUser?.IsAdmin === true;
@@ -225,11 +223,108 @@ export default function App() {
       ? 0
       : Math.max(0, announcements.length - lastSeenAlertCount);
 
-  // Days until Dec 27, 2026
-  const retreatStart = new Date("2026-12-27T00:00:00");
-  const now = new Date();
-  const daysLeft = Math.max(0, Math.ceil((retreatStart - now) / (1000 * 60 * 60 * 24)));
-  const packedCount = PACKING_ITEMS.filter((item) => checkedItems[item.id]).length;
+  // Derive Sports Standings from Synced Attendees + Firestore sports_teams
+  const myTeamName = String(currentUser?.["Sports Team"] || "").trim();
+
+  const allTeamNamesSet = new Set();
+  if (myTeamName) allTeamNamesSet.add(myTeamName);
+  attendees.forEach((a) => {
+    const t = String(a["Sports Team"] || "").trim();
+    if (t && t.toLowerCase() !== "unassigned") {
+      allTeamNamesSet.add(t);
+    }
+  });
+  Object.keys(teamMeta).forEach((t) => {
+    if (t.trim()) allTeamNamesSet.add(t.trim());
+  });
+
+  const rankedTeams = Array.from(allTeamNamesSet)
+    .map((name) => {
+      const info = teamMeta[name] || {};
+      const members = attendees.filter(
+        (a) => String(a["Sports Team"] || "").trim().toLowerCase() === name.toLowerCase()
+      );
+      return {
+        name,
+        score: Number(info.score || 0),
+        leader: String(info.leader || "").trim(),
+        members,
+      };
+    })
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+
+  // Assign dense/competition ranks (ties share the same rank)
+  let currentRank = 1;
+  const leaderboard = rankedTeams.map((team, idx) => {
+    if (idx > 0 && team.score < rankedTeams[idx - 1].score) {
+      currentRank = idx + 1;
+    }
+    return { ...team, rank: currentRank };
+  });
+
+  const myTeamData = leaderboard.find(
+    (t) => t.name.toLowerCase() === myTeamName.toLowerCase()
+  );
+
+  // Admin: Update Team Score or Leader
+  const handleAdjustTeamScore = async (teamName, delta) => {
+    const existing = teamMeta[teamName] || {};
+    const nextScore = Math.max(0, Number(existing.score || 0) + delta);
+    try {
+      await setDoc(
+        doc(db, "sports_teams", teamName),
+        {
+          score: nextScore,
+          leader: existing.leader || "",
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      console.error("Error updating team score:", err);
+    }
+  };
+
+  const handleSaveTeamLeader = async (teamName) => {
+    const existing = teamMeta[teamName] || {};
+    const newLeader =
+      leaderDrafts[teamName] !== undefined
+        ? leaderDrafts[teamName].trim()
+        : existing.leader || "";
+    try {
+      await setDoc(
+        doc(db, "sports_teams", teamName),
+        {
+          score: Number(existing.score || 0),
+          leader: newLeader,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      console.error("Error saving team leader:", err);
+    }
+  };
+
+  const handleAddTeam = async (e) => {
+    e.preventDefault();
+    const cleanName = newTeamName.trim();
+    if (!cleanName) return;
+    try {
+      await setDoc(
+        doc(db, "sports_teams", cleanName),
+        {
+          score: Number(teamMeta[cleanName]?.score || 0),
+          leader: teamMeta[cleanName]?.leader || "",
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      setNewTeamName("");
+    } catch (err) {
+      console.error("Error adding team:", err);
+    }
+  };
 
   const handlePostAnnouncement = async (e) => {
     e.preventDefault();
@@ -451,28 +546,9 @@ export default function App() {
                   </p>
                 </div>
               </div>
-
-              <div className="mt-3.5 p-3.5 rounded-2xl bg-[#2C3038] text-white flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-xl bg-[#FF5E1A]/20 text-[#FF5E1A]">
-                    <Trophy className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-white/60 block">
-                      Sports Team
-                    </span>
-                    <span className="text-base font-black tracking-wide">
-                      {currentUser["Sports Team"] || "Unassigned"}
-                    </span>
-                  </div>
-                </div>
-                <span className="text-[11px] font-extrabold px-3 py-1 rounded-full bg-white/10">
-                  Team Spirit
-                </span>
-              </div>
             </div>
 
-            {/* Live Announcements Feed Directly on Home */}
+            {/* Live Announcements Feed on Home */}
             <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-black text-[#2C3038]">
@@ -520,68 +596,165 @@ export default function App() {
               )}
             </div>
 
-            {/* Retreat Countdown & Venue Strip */}
-            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#FF5E1A]/12 text-[#FF5E1A] flex items-center justify-center">
-                  <Timer className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#2C3038]/50 block">
-                    Yelagiri Hills • Dec 27–29
-                  </span>
-                  <span className="text-sm font-black text-[#2C3038]">
-                    {daysLeft === 0 ? "Retreat Day!" : `${daysLeft} Days to Go`}
-                  </span>
-                </div>
-              </div>
-              <button
-                onClick={() => setActiveTab("schedule")}
-                className="px-3 py-2 rounded-xl bg-[#F4F6F9] shadow-[3px_3px_7px_#d8dde6,-3px_-3px_7px_#ffffff] text-[11px] font-extrabold text-[#FF5E1A] flex items-center gap-1"
-              >
-                <Calendar className="w-3.5 h-3.5" />
-                Schedule
-              </button>
-            </div>
-
-            {/* Quick Packing Checklist */}
-            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-black text-[#2C3038]">
-                  <Mountain className="w-4 h-4 text-[#FF5E1A]" />
-                  <span>Retreat Packing Checklist</span>
-                </div>
-                <span className="text-[11px] font-extrabold text-[#FF5E1A]">
-                  {packedCount}/{PACKING_ITEMS.length} Packed
-                </span>
-              </div>
-
-              <div className="space-y-1.5">
-                {PACKING_ITEMS.map((item) => {
-                  const done = Boolean(checkedItems[item.id]);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => toggleChecklistItem(item.id)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#F4F6F9] shadow-[inset_2px_2px_5px_#d8dde6,inset_-2px_-2px_5px_#ffffff] flex items-center gap-2.5 text-left"
-                    >
-                      {done ? (
-                        <CheckSquare className="w-4 h-4 text-[#FF5E1A] shrink-0" />
-                      ) : (
-                        <Square className="w-4 h-4 text-[#2C3038]/40 shrink-0" />
-                      )}
-                      <span
-                        className={`text-xs font-bold ${
-                          done ? "line-through text-[#2C3038]/45" : "text-[#2C3038]"
-                        }`}
-                      >
-                        {item.label}
+            {/* Sports Team Squad & Live Rankings */}
+            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3.5">
+              {/* My Team Banner */}
+              <div className="p-4 rounded-2xl bg-[#2C3038] text-white space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-xl bg-[#FF5E1A]/20 text-[#FF5E1A]">
+                      <Trophy className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-white/60 block">
+                        My Sports Squad
                       </span>
-                    </button>
-                  );
-                })}
+                      <span className="text-lg font-black tracking-wide">
+                        {myTeamName ? `Team ${myTeamName}` : "Unassigned"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {myTeamData && (
+                    <div className="text-right">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#FF5E1A] text-white text-[11px] font-black">
+                        Rank #{myTeamData.rank}
+                      </span>
+                      <span className="block text-sm font-black text-white mt-1">
+                        {myTeamData.score} pts
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Team Leader Status */}
+                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
+                  <span className="text-white/65 font-semibold flex items-center gap-1.5">
+                    <Crown className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                    Team Leader
+                  </span>
+                  <span className="font-extrabold text-white">
+                    {myTeamData?.leader
+                      ? myTeamData.leader
+                      : "To Be Announced"}
+                  </span>
+                </div>
               </div>
+
+              {/* Squad Members Roster */}
+              {myTeamData && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#2C3038]/60 flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                      Squad Members ({myTeamData.members.length})
+                    </span>
+                    {myTeamData.members.length > 8 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllSquad(!showAllSquad)}
+                        className="text-[11px] font-extrabold text-[#FF5E1A] flex items-center gap-0.5"
+                      >
+                        {showAllSquad ? (
+                          <>
+                            Show Less <ChevronUp className="w-3.5 h-3.5" />
+                          </>
+                        ) : (
+                          <>
+                            View All <ChevronDown className="w-3.5 h-3.5" />
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+
+                  {myTeamData.members.length === 0 ? (
+                    <p className="text-xs font-semibold text-[#2C3038]/50 px-1">
+                      Sync all attendees from your sheet to see your full squad roster.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {(showAllSquad
+                        ? myTeamData.members
+                        : myTeamData.members.slice(0, 8)
+                      ).map((member) => {
+                        const isMe =
+                          String(member["Phone Number"]) ===
+                          String(currentUser["Phone Number"]);
+                        const isLeader =
+                          myTeamData.leader &&
+                          String(member.Name || "").toLowerCase() ===
+                            myTeamData.leader.toLowerCase();
+                        return (
+                          <span
+                            key={member.id || member["Phone Number"]}
+                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 ${
+                              isMe
+                                ? "bg-[#FF5E1A]/15 text-[#FF5E1A] border border-[#FF5E1A]/30"
+                                : "bg-[#F4F6F9] text-[#2C3038] shadow-[inset_2px_2px_4px_#d8dde6,inset_-2px_-2px_4px_#ffffff]"
+                            }`}
+                          >
+                            {isLeader && <Crown className="w-3 h-3 text-[#FF5E1A]" />}
+                            {member.Name}
+                            {isMe ? " (You)" : ""}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Live Team Rankings */}
+              {leaderboard.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#2C3038]/60 block">
+                    Live Team Standings
+                  </span>
+                  <div className="space-y-1.5">
+                    {leaderboard.map((team) => {
+                      const isMyTeam =
+                        team.name.toLowerCase() === myTeamName.toLowerCase();
+                      return (
+                        <div
+                          key={team.name}
+                          className={`px-3 py-2.5 rounded-2xl flex items-center justify-between text-xs ${
+                            isMyTeam
+                              ? "bg-[#FF5E1A]/10 border border-[#FF5E1A]/30"
+                              : "bg-[#F4F6F9] shadow-[inset_2px_2px_5px_#d8dde6,inset_-2px_-2px_5px_#ffffff]"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <span
+                              className={`w-6 h-6 rounded-lg font-black text-[11px] flex items-center justify-center ${
+                                team.rank === 1
+                                  ? "bg-[#FF5E1A] text-white"
+                                  : "bg-[#2C3038]/10 text-[#2C3038]"
+                              }`}
+                            >
+                              #{team.rank}
+                            </span>
+                            <div>
+                              <span className="font-black text-[#2C3038]">
+                                Team {team.name}
+                              </span>
+                              <span className="block text-[10px] font-semibold text-[#2C3038]/55">
+                                {team.leader
+                                  ? `Leader: ${team.leader}`
+                                  : "Leader: TBA"}
+                              </span>
+                            </div>
+                          </div>
+
+                          <span className="font-black text-sm text-[#FF5E1A]">
+                            {team.score} <span className="text-[10px]">pts</span>
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -822,6 +995,103 @@ export default function App() {
               Admin Control Center
             </h2>
 
+            {/* Sports Teams Score & Leader Control */}
+            <div className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase text-[#2C3038]/70 flex items-center gap-1.5">
+                  <Trophy className="w-4 h-4 text-[#FF5E1A]" />
+                  Sports Scoreboard & Leaders
+                </span>
+              </div>
+
+              {/* Add a Team Manually if Needed */}
+              <form onSubmit={handleAddTeam} className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Add team name (e.g., Lion)"
+                  value={newTeamName}
+                  onChange={(e) => setNewTeamName(e.target.value)}
+                  className="flex-1 px-3 py-2 rounded-xl bg-[#F4F6F9] text-xs font-semibold shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="px-3 py-2 rounded-xl bg-[#2C3038] text-white text-xs font-extrabold"
+                >
+                  + Team
+                </button>
+              </form>
+
+              <div className="space-y-3">
+                {leaderboard.map((team) => {
+                  const draftVal =
+                    leaderDrafts[team.name] !== undefined
+                      ? leaderDrafts[team.name]
+                      : team.leader;
+                  return (
+                    <div
+                      key={team.name}
+                      className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-xs font-black text-[#2C3038]">
+                            #{team.rank} Team {team.name}
+                          </span>
+                          <span className="block text-[10px] font-bold text-[#2C3038]/55">
+                            {team.members.length} members synced
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleAdjustTeamScore(team.name, -5)}
+                            className="px-2 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-black border border-red-200"
+                          >
+                            -5
+                          </button>
+                          <span className="min-w-[44px] text-center text-sm font-black text-[#FF5E1A]">
+                            {team.score}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleAdjustTeamScore(team.name, 10)}
+                            className="px-2 py-1 rounded-lg bg-[#FF5E1A] text-white text-xs font-black"
+                          >
+                            +10
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Set / Update Team Leader */}
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Assign team leader..."
+                          value={draftVal}
+                          onChange={(e) =>
+                            setLeaderDrafts({
+                              ...leaderDrafts,
+                              [team.name]: e.target.value,
+                            })
+                          }
+                          className="flex-1 px-2.5 py-1.5 rounded-xl bg-white/80 text-xs font-semibold text-[#2C3038] border border-white focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSaveTeamLeader(team.name)}
+                          className="px-3 py-1.5 rounded-xl bg-[#2C3038] text-white text-[11px] font-extrabold"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Broadcast Announcement */}
             <form
               onSubmit={handlePostAnnouncement}
               className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3"
@@ -844,6 +1114,7 @@ export default function App() {
               </button>
             </form>
 
+            {/* Active Alerts */}
             <div className="space-y-2">
               <h3 className="text-xs font-extrabold uppercase text-[#2C3038]/60">
                 Active Alerts ({announcements.length})
