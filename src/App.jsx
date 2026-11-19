@@ -115,6 +115,7 @@ export default function App() {
   // PWA Install Prompt States
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [isStandaloneMode, setIsStandaloneMode] = useState(false);
   const [installNotice, setInstallNotice] = useState("");
 
   // Data States
@@ -138,6 +139,16 @@ export default function App() {
   const [leaderDrafts, setLeaderDrafts] = useState({});
   const [newTeamName, setNewTeamName] = useState("");
 
+  const launchInstalledApp = (showAlertFirst = true) => {
+    setInstallNotice("App is already installed — opening Agape 2026...");
+    if (showAlertFirst) {
+      window.alert(
+        "Agape 2026 is already installed on your phone. Opening the app now."
+      );
+    }
+    window.open(window.location.origin + "/?launched=1", "_blank", "noopener,noreferrer");
+  };
+
   useEffect(() => {
     const savedUser = localStorage.getItem("agape_user");
     if (savedUser) {
@@ -150,20 +161,45 @@ export default function App() {
     const seen = Number(localStorage.getItem("agape_seen_alerts") || "0");
     setLastSeenAlertCount(seen);
 
-    // Detect if already running as installed app
-    const standalone =
+    // Detect if currently running inside the standalone installed app
+    const runningStandalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       window.navigator.standalone === true;
-    setIsInstalled(standalone);
+    setIsStandaloneMode(runningStandalone);
+
+    if (runningStandalone) {
+      localStorage.setItem("agape_pwa_installed", "true");
+      setIsInstalled(true);
+    } else if (localStorage.getItem("agape_pwa_installed") === "true") {
+      setIsInstalled(true);
+    }
+
+    // Also check getInstalledRelatedApps if supported by browser
+    if ("getInstalledRelatedApps" in navigator) {
+      navigator
+        .getInstalledRelatedApps()
+        .then((apps) => {
+          if (apps && apps.length > 0) {
+            localStorage.setItem("agape_pwa_installed", "true");
+            setIsInstalled(true);
+          }
+        })
+        .catch(() => {});
+    }
 
     // Grab prompt if captured in index.html before React mounted
     if (window.deferredInstallPrompt) {
       setDeferredPrompt(window.deferredInstallPrompt);
+      // If browser fired beforeinstallprompt, app is not currently installed
+      localStorage.removeItem("agape_pwa_installed");
+      setIsInstalled(false);
     }
 
     const handleInstallReady = () => {
       if (window.deferredInstallPrompt) {
         setDeferredPrompt(window.deferredInstallPrompt);
+        localStorage.removeItem("agape_pwa_installed");
+        setIsInstalled(false);
       }
     };
 
@@ -171,13 +207,21 @@ export default function App() {
       e.preventDefault();
       window.deferredInstallPrompt = e;
       setDeferredPrompt(e);
+      localStorage.removeItem("agape_pwa_installed");
+      setIsInstalled(false);
     };
 
     const handleAppInstalled = () => {
+      localStorage.setItem("agape_pwa_installed", "true");
       setIsInstalled(true);
       window.deferredInstallPrompt = null;
       setDeferredPrompt(null);
-      setInstallNotice("Agape 2026 is installed on your home screen!");
+      setInstallNotice(
+        "Agape 2026 is installed! Opening the app now (or launch Agape 2026 from your home screen)..."
+      );
+      setTimeout(() => {
+        window.open(window.location.origin + "/?launched=1", "_blank", "noopener,noreferrer");
+      }, 600);
     };
 
     window.addEventListener("pwa-install-ready", handleInstallReady);
@@ -195,17 +239,29 @@ export default function App() {
     setInstallNotice("");
     const promptEvent = deferredPrompt || window.deferredInstallPrompt;
 
+    // 1. If browser has an active install prompt ready, trigger 1-click install
     if (promptEvent) {
       promptEvent.prompt();
       const { outcome } = await promptEvent.userChoice;
       if (outcome === "accepted") {
-        setInstallNotice("Installing Agape 2026 to your home screen...");
+        localStorage.setItem("agape_pwa_installed", "true");
+        setIsInstalled(true);
+        setInstallNotice(
+          "Agape 2026 installed! Opening app now — you can close this browser tab."
+        );
       }
       window.deferredInstallPrompt = null;
       setDeferredPrompt(null);
       return;
     }
 
+    // 2. If already installed on the phone, show alert and automatically open the app
+    if (isInstalled || localStorage.getItem("agape_pwa_installed") === "true") {
+      launchInstalledApp(true);
+      return;
+    }
+
+    // 3. Fallback guidance for iOS Safari or browsers without prompt support
     const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
     if (isIos) {
       setInstallNotice(
@@ -503,7 +559,7 @@ export default function App() {
     return <SkeletonScreen />;
   }
 
-  // 1. LOGIN SCREEN (WITH 1-CLICK INSTALL OPTION)
+  // 1. LOGIN SCREEN (WITH 1-CLICK INSTALL & ALREADY-INSTALLED OPEN FLOW)
   if (!currentUser) {
     return (
       <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] flex flex-col items-center justify-center p-5 font-sans">
@@ -555,8 +611,8 @@ export default function App() {
             </button>
           </form>
 
-          {/* 1-Click Install App Option on Login Screen */}
-          {!isInstalled && (
+          {/* Install / Open Installed App Option when opened in browser */}
+          {!isStandaloneMode && (
             <div className="mt-5 pt-4 border-t border-[#2C3038]/10 space-y-2">
               <button
                 type="button"
@@ -564,7 +620,9 @@ export default function App() {
                 className="w-full py-2.5 px-4 rounded-2xl bg-[#F4F6F9] text-[#2C3038] font-extrabold text-xs tracking-wide shadow-[4px_4px_10px_#d8dde6,-4px_-4px_10px_#ffffff] border border-white flex items-center justify-center gap-2 hover:text-[#FF5E1A] active:scale-[0.98] transition"
               >
                 <Download className="w-4 h-4 text-[#FF5E1A]" />
-                <span>Install App to Phone</span>
+                <span>
+                  {isInstalled ? "Open Installed App" : "Install App to Phone"}
+                </span>
               </button>
               {installNotice && (
                 <p className="text-[11px] font-semibold text-[#2C3038]/70 leading-snug">
