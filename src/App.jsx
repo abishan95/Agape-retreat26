@@ -32,6 +32,10 @@ import {
   Bell,
   Mountain,
   Calendar,
+  Megaphone,
+  CheckSquare,
+  Square,
+  Timer,
 } from "lucide-react";
 
 const FALLBACK_USERS = {
@@ -49,6 +53,14 @@ const FALLBACK_USERS = {
   },
 };
 
+const PACKING_ITEMS = [
+  { id: "id_card", label: "ID & Retreat Pass Ready" },
+  { id: "jacket", label: "Warm Jacket / Sweater (Yelagiri)" },
+  { id: "bible", label: "Bible, Notebook & Pen" },
+  { id: "essentials", label: "Toiletries, Meds & Water Bottle" },
+  { id: "sports", label: "Sports Shoes & Team Outfit" },
+];
+
 export default function App() {
   const [phoneInput, setPhoneInput] = useState("");
   const [currentUser, setCurrentUser] = useState(null);
@@ -63,6 +75,7 @@ export default function App() {
   const [announcements, setAnnouncements] = useState([]);
   const [mealRequests, setMealRequests] = useState([]);
   const [lastSeenAlertCount, setLastSeenAlertCount] = useState(0);
+  const [checkedItems, setCheckedItems] = useState({});
 
   // UI Filter & Input States
   const [songSearch, setSongSearch] = useState("");
@@ -71,7 +84,7 @@ export default function App() {
   const [mealNote, setMealNote] = useState("");
   const [selectedMealSlot, setSelectedMealSlot] = useState("Day 1 - Dinner");
 
-  // Restore cached session & seen alerts on load
+  // Restore cached session, seen alerts, and checklist on load
   useEffect(() => {
     const savedUser = localStorage.getItem("agape_user");
     if (savedUser) {
@@ -83,6 +96,15 @@ export default function App() {
     }
     const seen = Number(localStorage.getItem("agape_seen_alerts") || "0");
     setLastSeenAlertCount(seen);
+
+    const savedChecklist = localStorage.getItem("agape_checklist");
+    if (savedChecklist) {
+      try {
+        setCheckedItems(JSON.parse(savedChecklist));
+      } catch {
+        localStorage.removeItem("agape_checklist");
+      }
+    }
   }, []);
 
   // Mark announcements as read when opening the Alerts tab
@@ -188,6 +210,12 @@ export default function App() {
     setActiveTab("pass");
   };
 
+  const toggleChecklistItem = (id) => {
+    const updated = { ...checkedItems, [id]: !checkedItems[id] };
+    setCheckedItems(updated);
+    localStorage.setItem("agape_checklist", JSON.stringify(updated));
+  };
+
   const isAdmin =
     String(currentUser?.IsAdmin || "").toUpperCase() === "TRUE" ||
     currentUser?.IsAdmin === true;
@@ -196,6 +224,12 @@ export default function App() {
     activeTab === "alerts"
       ? 0
       : Math.max(0, announcements.length - lastSeenAlertCount);
+
+  // Days until Dec 27, 2026
+  const retreatStart = new Date("2026-12-27T00:00:00");
+  const now = new Date();
+  const daysLeft = Math.max(0, Math.ceil((retreatStart - now) / (1000 * 60 * 60 * 24)));
+  const packedCount = PACKING_ITEMS.filter((item) => checkedItems[item.id]).length;
 
   const handlePostAnnouncement = async (e) => {
     e.preventDefault();
@@ -317,11 +351,11 @@ export default function App() {
         .includes(songSearch.toLowerCase())
   );
 
-  // 2. MAIN APP SHELL (NO BULKY TOP BAR)
+  // 2. MAIN APP SHELL
   return (
     <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans">
       <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
-        {/* Compact Inline Brand & Action Strip */}
+        {/* Compact Inline Brand & Exit Strip */}
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-[#F4F6F9] shadow-[3px_3px_7px_#d8dde6,-3px_-3px_7px_#ffffff] p-1 flex items-center justify-center border border-white overflow-hidden">
@@ -353,7 +387,7 @@ export default function App() {
           </button>
         </div>
 
-        {/* TAB 1: HOME / MY PASS */}
+        {/* TAB 1: HOME */}
         {activeTab === "pass" && (
           <div className="space-y-4">
             {/* Digital Pass Card */}
@@ -438,52 +472,115 @@ export default function App() {
               </div>
             </div>
 
-            {/* Retreat Venue & Quick Shortcuts */}
-            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3">
+            {/* Live Announcements Feed Directly on Home */}
+            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-black text-[#2C3038]">
-                  <Mountain className="w-4 h-4 text-[#FF5E1A]" />
-                  Yelagiri Hills Retreat
-                </div>
-                <span className="text-[11px] font-extrabold text-[#FF5E1A] flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5" />
-                  Dec 27–29, 2026
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5 pt-1">
-                <button
-                  onClick={() => setActiveTab("alerts")}
-                  className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] flex items-center justify-between text-left"
-                >
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-[#2C3038]/50 block">
-                      Announcements
-                    </span>
-                    <span className="text-xs font-black text-[#2C3038]">
-                      {announcements.length} Posted
-                    </span>
-                  </div>
+                  <Megaphone className="w-4 h-4 text-[#FF5E1A]" />
+                  <span>Announcements</span>
                   {unreadAlertsCount > 0 && (
                     <span className="px-2 py-0.5 rounded-full bg-[#FF5E1A] text-white text-[10px] font-black">
                       {unreadAlertsCount} New
                     </span>
                   )}
-                </button>
-
+                </div>
                 <button
-                  onClick={() => setActiveTab("schedule")}
-                  className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] flex items-center justify-between text-left"
+                  onClick={() => setActiveTab("alerts")}
+                  className="text-[11px] font-extrabold text-[#FF5E1A]"
                 >
-                  <div>
-                    <span className="text-[10px] font-bold uppercase text-[#2C3038]/50 block">
-                      Program
-                    </span>
-                    <span className="text-xs font-black text-[#2C3038]">
-                      View Schedule →
-                    </span>
-                  </div>
+                  All ({announcements.length}) →
                 </button>
+              </div>
+
+              {announcements.length === 0 ? (
+                <p className="text-xs font-semibold text-[#2C3038]/60 bg-[#F4F6F9] p-3 rounded-2xl shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff]">
+                  No announcements posted yet.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {announcements.slice(0, 2).map((ann, idx) => (
+                    <div
+                      key={ann.id}
+                      className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff]"
+                    >
+                      <div className="flex items-center justify-between text-[10px] font-extrabold uppercase text-[#FF5E1A] mb-0.5">
+                        <span>{idx === 0 ? "Latest Alert" : "Update"}</span>
+                        {ann.author && (
+                          <span className="text-[#2C3038]/50 normal-case font-bold">
+                            {ann.author}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs font-bold text-[#2C3038] leading-snug">
+                        {ann.text}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Retreat Countdown & Venue Strip */}
+            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-[#FF5E1A]/12 text-[#FF5E1A] flex items-center justify-center">
+                  <Timer className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#2C3038]/50 block">
+                    Yelagiri Hills • Dec 27–29
+                  </span>
+                  <span className="text-sm font-black text-[#2C3038]">
+                    {daysLeft === 0 ? "Retreat Day!" : `${daysLeft} Days to Go`}
+                  </span>
+                </div>
+              </div>
+              <button
+                onClick={() => setActiveTab("schedule")}
+                className="px-3 py-2 rounded-xl bg-[#F4F6F9] shadow-[3px_3px_7px_#d8dde6,-3px_-3px_7px_#ffffff] text-[11px] font-extrabold text-[#FF5E1A] flex items-center gap-1"
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                Schedule
+              </button>
+            </div>
+
+            {/* Quick Packing Checklist */}
+            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-black text-[#2C3038]">
+                  <Mountain className="w-4 h-4 text-[#FF5E1A]" />
+                  <span>Retreat Packing Checklist</span>
+                </div>
+                <span className="text-[11px] font-extrabold text-[#FF5E1A]">
+                  {packedCount}/{PACKING_ITEMS.length} Packed
+                </span>
+              </div>
+
+              <div className="space-y-1.5">
+                {PACKING_ITEMS.map((item) => {
+                  const done = Boolean(checkedItems[item.id]);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => toggleChecklistItem(item.id)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F6F9] shadow-[inset_2px_2px_5px_#d8dde6,inset_-2px_-2px_5px_#ffffff] flex items-center gap-2.5 text-left"
+                    >
+                      {done ? (
+                        <CheckSquare className="w-4 h-4 text-[#FF5E1A] shrink-0" />
+                      ) : (
+                        <Square className="w-4 h-4 text-[#2C3038]/40 shrink-0" />
+                      )}
+                      <span
+                        className={`text-xs font-bold ${
+                          done ? "line-through text-[#2C3038]/45" : "text-[#2C3038]"
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -495,7 +592,7 @@ export default function App() {
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
                 <Bell className="w-5 h-5 text-[#FF5E1A]" />
-                Announcements
+                All Announcements
               </h2>
               <span className="text-xs font-bold text-[#2C3038]/60">
                 {announcements.length} updates
@@ -799,7 +896,7 @@ export default function App() {
             <div className="relative">
               <Bell className="w-5 h-5" />
               {unreadAlertsCount > 0 && (
-                <span className=" -top-1.5 -right-2 absolute min-w-[16px] h-4 px-1 rounded-full bg-[#FF5E1A] text-white text-[9px] font-black flex items-center justify-center shadow">
+                <span className="-top-1.5 -right-2 absolute min-w-[16px] h-4 px-1 rounded-full bg-[#FF5E1A] text-white text-[9px] font-black flex items-center justify-center shadow">
                   {unreadAlertsCount}
                 </span>
               )}
