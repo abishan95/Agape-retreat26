@@ -56,7 +56,7 @@ const FALLBACK_USERS = {
 
 function SkeletonScreen({ statusText = "Loading Agape 2026..." }) {
   return (
-    <div className="min-h-screen bg-[#1E2229] text-[#F3F5F8] pb-24 font-sans">
+    <div className="min-h-screen bg-[#1E2229] text-[#F3F5F8] pb-28 font-sans">
       <div className="fixed top-0 inset-x-0 h-1 bg-[#262B34] overflow-hidden z-50">
         <div className="h-full w-1/2 bg-gradient-to-r from-[#FF6A1A]/40 via-[#FF6A1A] to-[#C8D0DC]/60 animate-[shimmerSweep_1.2s_infinite]" />
       </div>
@@ -571,7 +571,7 @@ export default function App() {
     );
   }
 
-  // 1. LOGIN SCREEN (GRAPHITE 60% / SILVER MIST 30% / SOLAR ORANGE 10% + HOVER)
+  // 1. LOGIN SCREEN
   if (!currentUser) {
     return (
       <div className="min-h-screen bg-[#1E2229] text-[#F3F5F8] flex flex-col items-center justify-center p-5 font-sans">
@@ -661,9 +661,25 @@ export default function App() {
         .includes(songSearch.toLowerCase())
   );
 
-  // 2. MAIN APP SHELL (GRAPHITE 60% / SILVER MIST 30% / SOLAR ORANGE 10% + HOVER)
+  // Floating Nav Items (Alerts removed from Nav bar; accessible from Home announcements card)
+  const navItems = [
+    { id: "pass", label: "Home", icon: UserCheck },
+    { id: "schedule", label: "Schedule", icon: Clock },
+    { id: "songs", label: "Songs", icon: Music },
+    { id: "connect", label: "Connect", icon: MessageSquare },
+    ...(isAdmin ? [{ id: "admin", label: "Admin", icon: ShieldCheck }] : []),
+  ];
+
+  // Keep bulge highlighted on Home when viewing the Announcements sub-view
+  const visualNavId = activeTab === "alerts" ? "pass" : activeTab;
+  const activeNavIndex = Math.max(
+    0,
+    navItems.findIndex((item) => item.id === visualNavId)
+  );
+
+  // 2. MAIN APP SHELL
   return (
-    <div className="min-h-screen bg-[#1E2229] text-[#F3F5F8] pb-24 font-sans">
+    <div className="min-h-screen bg-[#1E2229] text-[#F3F5F8] pb-28 font-sans">
       <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
         <div className="flex items-center justify-between px-1 reveal-1">
           <div className="flex items-center gap-2.5">
@@ -696,7 +712,7 @@ export default function App() {
           </button>
         </div>
 
-        {/* TAB 1: HOME (LOCKED STRUCTURE — NEW PALETTE & HOVER APPLIED) */}
+        {/* TAB 1: HOME (LOCKED STRUCTURE) */}
         {activeTab === "pass" && (
           <div className="space-y-4">
             <div className="rounded-3xl p-5 bg-[#262B34] border border-[#9AA3B2]/30 shadow-xl reveal-1 hover-lift">
@@ -966,14 +982,22 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 2: ANNOUNCEMENTS (ALERTS) */}
+        {/* ALL ANNOUNCEMENTS SUB-VIEW (OPENED FROM HOME ANNOUNCEMENTS CARD) */}
         {activeTab === "alerts" && (
           <div className="space-y-3.5 reveal-1">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-black text-[#F3F5F8] flex items-center gap-2">
-                <Bell className="w-5 h-5 text-[#FF6A1A]" />
-                All Announcements
-              </h2>
+              <div className="flex items-center gap-2.5">
+                <button
+                  onClick={() => setActiveTab("pass")}
+                  className="px-2.5 py-1 rounded-xl bg-[#262B34] border border-[#9AA3B2]/30 text-xs font-extrabold text-[#FF6A1A] hover:border-[#FF6A1A]/50 transition-colors"
+                >
+                  ← Home
+                </button>
+                <h2 className="text-lg font-black text-[#F3F5F8] flex items-center gap-2">
+                  <Bell className="w-5 h-5 text-[#FF6A1A]" />
+                  All Announcements
+                </h2>
+              </div>
               <span className="text-xs font-bold text-[#9AA3B2]">
                 {announcements.length} updates
               </span>
@@ -1351,76 +1375,49 @@ export default function App() {
         )}
       </main>
 
-      <nav className="fixed bottom-0 inset-x-0 bg-[#262B34]/95 backdrop-blur-md border-t border-[#9AA3B2]/30 px-2 py-2 z-40">
-        <div className="max-w-md mx-auto flex items-center justify-around">
-          <button
-            onClick={() => setActiveTab("pass")}
-            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 rounded-xl hover:bg-[#2E343F] transition-all active:scale-90 ${
-              activeTab === "pass" ? "text-[#FF6A1A]" : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
-            }`}
+      {/* FLOATING GLASSMORPHIC NAV BAR WITH LIQUID BULGE */}
+      <nav className="fixed bottom-4 inset-x-4 z-40 pointer-events-none">
+        <div className="max-w-md mx-auto pointer-events-auto relative rounded-full bg-[#262B34]/88 backdrop-blur-xl border border-[#C8D0DC]/25 shadow-[0_14px_34px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] p-1.5">
+          <div
+            className="relative grid items-center"
+            style={{
+              gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))`,
+            }}
           >
-            <UserCheck className="w-5 h-5" />
-            Home
-          </button>
+            {/* Sliding Liquid Bulge Pill */}
+            <div
+              aria-hidden="true"
+              className="liquid-bulge absolute inset-y-0 left-0 rounded-full bg-gradient-to-b from-[#FF6A1A] to-[#e05309] shadow-[0_6px_18px_rgba(255,106,26,0.45),inset_0_1px_1px_rgba(255,255,255,0.4)] pointer-events-none"
+              style={{
+                width: `${100 / navItems.length}%`,
+                transform: `translateX(${activeNavIndex * 100}%) scale(1.04, 1.08)`,
+              }}
+            />
 
-          <button
-            onClick={() => setActiveTab("alerts")}
-            className={`relative flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 rounded-xl hover:bg-[#2E343F] transition-all active:scale-90 ${
-              activeTab === "alerts" ? "text-[#FF6A1A]" : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
-            }`}
-          >
-            <div className="relative">
-              <Bell className="w-5 h-5" />
-              {unreadAlertsCount > 0 && (
-                <span className="-top-1.5 -right-2 absolute min-w-[16px] h-4 px-1 rounded-full bg-[#FF6A1A] text-white text-[9px] font-black flex items-center justify-center shadow">
-                  {unreadAlertsCount}
-                </span>
-              )}
-            </div>
-            Alerts
-          </button>
-
-          <button
-            onClick={() => setActiveTab("schedule")}
-            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 rounded-xl hover:bg-[#2E343F] transition-all active:scale-90 ${
-              activeTab === "schedule" ? "text-[#FF6A1A]" : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
-            }`}
-          >
-            <Clock className="w-5 h-5" />
-            Schedule
-          </button>
-
-          <button
-            onClick={() => setActiveTab("songs")}
-            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 rounded-xl hover:bg-[#2E343F] transition-all active:scale-90 ${
-              activeTab === "songs" ? "text-[#FF6A1A]" : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
-            }`}
-          >
-            <Music className="w-5 h-5" />
-            Songs
-          </button>
-
-          <button
-            onClick={() => setActiveTab("connect")}
-            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 rounded-xl hover:bg-[#2E343F] transition-all active:scale-90 ${
-              activeTab === "connect" ? "text-[#FF6A1A]" : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
-            }`}
-          >
-            <MessageSquare className="w-5 h-5" />
-            Connect
-          </button>
-
-          {isAdmin && (
-            <button
-              onClick={() => setActiveTab("admin")}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 rounded-xl hover:bg-[#2E343F] transition-all active:scale-90 ${
-                activeTab === "admin" ? "text-[#FF6A1A]" : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
-              }`}
-            >
-              <ShieldCheck className="w-5 h-5" />
-              Admin
-            </button>
-          )}
+            {navItems.map((item) => {
+              const IconComponent = item.icon;
+              const isActive = visualNavId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`relative z-10 flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-full text-[10px] font-extrabold transition-all duration-300 active:scale-90 ${
+                    isActive
+                      ? "text-white -translate-y-0.5 scale-105"
+                      : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
+                  }`}
+                >
+                  <IconComponent
+                    className={`w-[18px] h-[18px] transition-transform duration-300 ${
+                      isActive ? "scale-110" : ""
+                    }`}
+                  />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </nav>
     </div>
