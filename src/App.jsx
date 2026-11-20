@@ -56,14 +56,12 @@ const FALLBACK_USERS = {
 
 function SkeletonScreen({ statusText = "Loading Agape 2026..." }) {
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans">
-      {/* Top Smooth Progress Bar */}
-      <div className="fixed top-0 inset-x-0 h-1 bg-[#e4e8ef] overflow-hidden z-50">
-        <div className="h-full w-1/2 bg-gradient-to-r from-[#FF5E1A]/40 via-[#FF5E1A] to-[#FF5E1A]/40 animate-[shimmerSweep_1.2s_infinite]" />
+    <div className="min-h-screen bg-[#1E2229] text-[#F3F5F8] pb-24 font-sans">
+      <div className="fixed top-0 inset-x-0 h-1 bg-[#262B34] overflow-hidden z-50">
+        <div className="h-full w-1/2 bg-gradient-to-r from-[#FF6A1A]/40 via-[#FF6A1A] to-[#C8D0DC]/60 animate-[shimmerSweep_1.2s_infinite]" />
       </div>
 
       <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
-        {/* Header Skeleton */}
         <div className="flex items-center justify-between px-1 reveal-1">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl skeleton-shimmer" />
@@ -72,8 +70,7 @@ function SkeletonScreen({ statusText = "Loading Agape 2026..." }) {
           <div className="h-7 w-14 rounded-xl skeleton-shimmer" />
         </div>
 
-        {/* Pass Card Skeleton */}
-        <div className="rounded-3xl p-5 bg-[#F4F6F9] shadow-[7px_7px_16px_#d8dde6,-7px_-7px_16px_#ffffff] border border-white space-y-4 reveal-1">
+        <div className="rounded-3xl p-5 bg-[#262B34] border border-[#9AA3B2]/25 shadow-xl space-y-4 reveal-1">
           <div className="flex justify-between items-start">
             <div className="space-y-2">
               <div className="h-2.5 w-24 rounded skeleton-shimmer" />
@@ -91,21 +88,19 @@ function SkeletonScreen({ statusText = "Loading Agape 2026..." }) {
           </div>
         </div>
 
-        {/* Announcements Skeleton */}
-        <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5 reveal-2">
+        <div className="rounded-3xl p-4 bg-[#262B34] border border-[#9AA3B2]/25 shadow-lg space-y-2.5 reveal-2">
           <div className="h-3.5 w-32 rounded skeleton-shimmer" />
           <div className="h-12 rounded-2xl skeleton-shimmer" />
           <div className="h-12 rounded-2xl skeleton-shimmer" />
         </div>
 
-        {/* Sports Squad Skeleton */}
-        <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3 reveal-3">
+        <div className="rounded-3xl p-4 bg-[#262B34] border border-[#9AA3B2]/25 shadow-lg space-y-3 reveal-3">
           <div className="h-20 rounded-2xl skeleton-shimmer" />
           <div className="h-11 rounded-2xl skeleton-shimmer" />
           <div className="h-11 rounded-2xl skeleton-shimmer" />
         </div>
 
-        <p className="text-center text-[11px] font-bold tracking-wide text-[#2C3038]/50 pt-1">
+        <p className="text-center text-[11px] font-bold tracking-wide text-[#9AA3B2] pt-1">
           {statusText}
         </p>
       </main>
@@ -122,13 +117,11 @@ export default function App() {
   const [errorMsg, setErrorMsg] = useState("");
   const [activeTab, setActiveTab] = useState("pass");
 
-  // PWA Install Prompt States
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isStandaloneMode, setIsStandaloneMode] = useState(false);
   const [installNotice, setInstallNotice] = useState("");
 
-  // Data States
   const [attendees, setAttendees] = useState([]);
   const [songs, setSongs] = useState([]);
   const [schedule, setSchedule] = useState([]);
@@ -137,7 +130,6 @@ export default function App() {
   const [teamMeta, setTeamMeta] = useState({});
   const [lastSeenAlertCount, setLastSeenAlertCount] = useState(0);
 
-  // UI Filter & Input States
   const [songSearch, setSongSearch] = useState("");
   const [selectedSong, setSelectedSong] = useState(null);
   const [newAnnouncement, setNewAnnouncement] = useState("");
@@ -145,7 +137,6 @@ export default function App() {
   const [selectedMealSlot, setSelectedMealSlot] = useState("Day 1 - Dinner");
   const [showAllSquad, setShowAllSquad] = useState(false);
 
-  // Admin Team Edit States
   const [leaderDrafts, setLeaderDrafts] = useState({});
   const [newTeamName, setNewTeamName] = useState("");
 
@@ -570,7 +561,6 @@ export default function App() {
     }
   };
 
-  // Smooth Skeleton Loader during initial boot or login check
   if (booting || loading) {
     return (
       <SkeletonScreen
@@ -581,12 +571,12 @@ export default function App() {
     );
   }
 
-  // 1. LOGIN SCREEN WITH ENTRANCE REVEAL
+  // 1. LOGIN SCREEN (GRAPHITE 60% / SILVER MIST 30% / SOLAR ORANGE 10% + HOVER)
   if (!currentUser) {
     return (
-      <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] flex flex-col items-center justify-center p-5 font-sans">
-        <div className="w-full max-w-sm bg-[#F4F6F9] rounded-3xl p-7 shadow-[8px_8px_18px_#d8dde6,-8px_-8px_18px_#ffffff] border border-white/80 text-center reveal-1">
-          <div className="w-20 h-20 mx-auto mb-4 rounded-2xl bg-[#F4F6F9] shadow-[5px_5px_12px_#d8dde6,-5px_-5px_12px_#ffffff] p-2 flex items-center justify-center border border-white overflow-hidden reveal-1">
+      <div className="min-h-screen bg-[#1E2229] text-[#F3F5F8] flex flex-col items-center justify-center p-5 font-sans">
+        <div className="w-full max-w-sm bg-[#262B34] rounded-3xl p-7 shadow-2xl border border-[#9AA3B2]/30 text-center reveal-1 hover-lift">
+          <div className="w-20 h-20 mx-auto mb-4 rounded-2xl bg-[#2E343F] p-2 flex items-center justify-center border border-[#C8D0DC]/35 shadow-inner overflow-hidden hover:border-[#FF6A1A] transition-colors">
             <img
               src="/logo.png"
               alt="Agape Logo"
@@ -594,32 +584,32 @@ export default function App() {
             />
           </div>
 
-          <h1 className="text-2xl font-black tracking-tight text-[#2C3038] reveal-1">
-            AGAPE <span className="text-[#FF5E1A]">2026</span>
+          <h1 className="text-2xl font-black tracking-tight text-[#F3F5F8]">
+            AGAPE <span className="text-[#FF6A1A]">2026</span>
           </h1>
-          <p className="text-xs font-semibold text-[#2C3038]/60 mt-1 mb-5 reveal-1">
+          <p className="text-xs font-semibold text-[#C8D0DC]/75 mt-1 mb-5">
             Yelagiri • Dec 27 – 29, 2026
           </p>
 
           <form onSubmit={handleLogin} className="space-y-4 text-left reveal-2">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#2C3038]/70 mb-1.5 ml-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#C8D0DC] mb-1.5 ml-1">
                 Registered Mobile Number
               </label>
               <div className="relative flex items-center">
-                <Phone className="w-4 h-4 text-[#FF5E1A] absolute left-4" />
+                <Phone className="w-4 h-4 text-[#FF6A1A] absolute left-4" />
                 <input
                   type="tel"
                   placeholder="Enter 10-digit number"
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#F4F6F9] text-[#2C3038] font-bold text-sm shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff] focus:outline-none focus:ring-2 focus:ring-[#FF5E1A]/50 transition-shadow"
+                  className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#1E2229] text-[#F3F5F8] placeholder-[#9AA3B2]/60 font-bold text-sm border border-[#9AA3B2]/30 hover:border-[#C8D0DC]/60 focus:outline-none focus:border-[#FF6A1A] transition-colors"
                 />
               </div>
             </div>
 
             {errorMsg && (
-              <p className="text-xs font-semibold text-red-600 bg-red-50 px-3 py-2 rounded-xl border border-red-200 reveal-1">
+              <p className="text-xs font-semibold text-red-300 bg-red-950/60 px-3 py-2 rounded-xl border border-red-400/30">
                 {errorMsg}
               </p>
             )}
@@ -627,26 +617,26 @@ export default function App() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 rounded-2xl bg-[#FF5E1A] text-white font-extrabold text-sm tracking-wide shadow-[5px_5px_12px_rgba(255,94,26,0.35)] active:scale-[0.98] transition-all disabled:opacity-60"
+              className="w-full py-3.5 rounded-2xl bg-[#FF6A1A] text-white font-extrabold text-sm tracking-wide shadow-lg hover:bg-[#ff7b33] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all disabled:opacity-60"
             >
               {loading ? "Verifying Pass..." : "Enter Retreat Pass"}
             </button>
           </form>
 
           {!isStandaloneMode && (
-            <div className="mt-5 pt-4 border-t border-[#2C3038]/10 space-y-2 reveal-3">
+            <div className="mt-5 pt-4 border-t border-[#9AA3B2]/25 space-y-2 reveal-3">
               <button
                 type="button"
                 onClick={handleInstallApp}
-                className="w-full py-2.5 px-4 rounded-2xl bg-[#F4F6F9] text-[#2C3038] font-extrabold text-xs tracking-wide shadow-[4px_4px_10px_#d8dde6,-4px_-4px_10px_#ffffff] border border-white flex items-center justify-center gap-2 hover:text-[#FF5E1A] active:scale-[0.98] transition"
+                className="w-full py-2.5 px-4 rounded-2xl bg-[#2E343F] text-[#C8D0DC] font-extrabold text-xs tracking-wide border border-[#9AA3B2]/35 flex items-center justify-center gap-2 hover:text-white hover:border-[#FF6A1A] hover:bg-[#363D4B] active:scale-[0.98] transition-all"
               >
-                <Download className="w-4 h-4 text-[#FF5E1A]" />
+                <Download className="w-4 h-4 text-[#FF6A1A]" />
                 <span>
                   {isInstalled ? "Open Installed App" : "Install App to Phone"}
                 </span>
               </button>
               {installNotice && (
-                <p className="text-[11px] font-semibold text-[#2C3038]/70 leading-snug reveal-1">
+                <p className="text-[11px] font-semibold text-[#C8D0DC]/80 leading-snug">
                   {installNotice}
                 </p>
               )}
@@ -657,7 +647,6 @@ export default function App() {
     );
   }
 
-  // Smooth Skeleton Loader while Firestore records load
   if (dataLoading) {
     return <SkeletonScreen statusText="Syncing pass, alerts & squad standings..." />;
   }
@@ -672,13 +661,13 @@ export default function App() {
         .includes(songSearch.toLowerCase())
   );
 
-  // 2. MAIN APP SHELL WITH ENTRANCE REVEALS (HOME TAB LAYOUT LOCKED)
+  // 2. MAIN APP SHELL (GRAPHITE 60% / SILVER MIST 30% / SOLAR ORANGE 10% + HOVER)
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans">
+    <div className="min-h-screen bg-[#1E2229] text-[#F3F5F8] pb-24 font-sans">
       <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
         <div className="flex items-center justify-between px-1 reveal-1">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#F4F6F9] shadow-[3px_3px_7px_#d8dde6,-3px_-3px_7px_#ffffff] p-1 flex items-center justify-center border border-white overflow-hidden">
+            <div className="w-8 h-8 rounded-xl bg-[#262B34] p-1 flex items-center justify-center border border-[#9AA3B2]/35 hover:border-[#FF6A1A] transition-colors overflow-hidden">
               <img
                 src="/logo.png"
                 alt="Agape Logo"
@@ -686,11 +675,11 @@ export default function App() {
               />
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-black tracking-tight text-[#2C3038]">
-                AGAPE <span className="text-[#FF5E1A]">2026</span>
+              <span className="text-sm font-black tracking-tight text-[#F3F5F8]">
+                AGAPE <span className="text-[#FF6A1A]">2026</span>
               </span>
               {isAdmin && (
-                <span className="px-2 py-0.5 text-[9px] font-extrabold uppercase rounded-full bg-[#FF5E1A]/15 text-[#FF5E1A]">
+                <span className="px-2 py-0.5 text-[9px] font-extrabold uppercase rounded-full bg-[#FF6A1A]/20 text-[#FF6A1A] border border-[#FF6A1A]/40">
                   Admin
                 </span>
               )}
@@ -700,99 +689,99 @@ export default function App() {
           <button
             onClick={handleLogout}
             title="Log out"
-            className="px-2.5 py-1.5 rounded-xl bg-[#F4F6F9] shadow-[3px_3px_7px_#d8dde6,-3px_-3px_7px_#ffffff] text-[11px] font-bold text-[#2C3038]/70 hover:text-[#FF5E1A] flex items-center gap-1.5 active:scale-95 transition"
+            className="px-2.5 py-1.5 rounded-xl bg-[#262B34] border border-[#9AA3B2]/30 text-[11px] font-bold text-[#C8D0DC] hover:text-[#FF6A1A] hover:border-[#FF6A1A]/50 flex items-center gap-1.5 active:scale-95 transition-all"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Exit</span>
           </button>
         </div>
 
-        {/* TAB 1: HOME (LOCKED LAYOUT — ENTRANCE REVEAL ADDED) */}
+        {/* TAB 1: HOME (LOCKED STRUCTURE — NEW PALETTE & HOVER APPLIED) */}
         {activeTab === "pass" && (
           <div className="space-y-4">
-            <div className="rounded-3xl p-5 bg-[#F4F6F9] shadow-[7px_7px_16px_#d8dde6,-7px_-7px_16px_#ffffff] border border-white reveal-1">
+            <div className="rounded-3xl p-5 bg-[#262B34] border border-[#9AA3B2]/30 shadow-xl reveal-1 hover-lift">
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#FF5E1A]">
+                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#FF6A1A]">
                     Official Retreat Pass
                   </span>
-                  <h2 className="text-2xl font-black text-[#2C3038] mt-0.5">
+                  <h2 className="text-2xl font-black text-[#F3F5F8] mt-0.5">
                     {currentUser.Name}
                   </h2>
-                  <p className="text-xs font-bold text-[#2C3038]/60 mt-0.5">
+                  <p className="text-xs font-bold text-[#C8D0DC]/75 mt-0.5">
                     {currentUser.Category} • {currentUser.Gender} •{" "}
                     {currentUser["Phone Number"]}
                   </p>
                 </div>
-                <div className="px-3 py-1.5 rounded-xl bg-[#FF5E1A] text-white text-xs font-black shadow-md">
+                <div className="px-3 py-1.5 rounded-xl bg-[#FF6A1A] text-white text-xs font-black shadow-md hover:bg-[#ff7b33] transition-colors">
                   #{currentUser["Room Number"] || "TBA"}
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_7px_#d8dde6,inset_-3px_-3px_7px_#ffffff]">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
-                    <Bus className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                <div className="p-3 rounded-2xl bg-[#1E2229] border border-[#9AA3B2]/20 hover:border-[#C8D0DC]/50 transition-colors">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#9AA3B2]">
+                    <Bus className="w-3.5 h-3.5 text-[#FF6A1A]" />
                     Bus Number
                   </div>
-                  <p className="text-sm font-black text-[#2C3038] mt-1">
+                  <p className="text-sm font-black text-[#F3F5F8] mt-1">
                     Bus {currentUser["Bus Number"] || "TBA"}
                   </p>
                 </div>
 
-                <div className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_7px_#d8dde6,inset_-3px_-3px_7px_#ffffff]">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
-                    <MapPin className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                <div className="p-3 rounded-2xl bg-[#1E2229] border border-[#9AA3B2]/20 hover:border-[#C8D0DC]/50 transition-colors">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#9AA3B2]">
+                    <MapPin className="w-3.5 h-3.5 text-[#FF6A1A]" />
                     Boarding Point
                   </div>
-                  <p className="text-sm font-black text-[#2C3038] mt-1">
+                  <p className="text-sm font-black text-[#F3F5F8] mt-1">
                     {currentUser["Boarding Point"] || "TBA"}
                   </p>
                 </div>
 
-                <div className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_7px_#d8dde6,inset_-3px_-3px_7px_#ffffff]">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
-                    <UserCheck className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                <div className="p-3 rounded-2xl bg-[#1E2229] border border-[#9AA3B2]/20 hover:border-[#C8D0DC]/50 transition-colors">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#9AA3B2]">
+                    <UserCheck className="w-3.5 h-3.5 text-[#FF6A1A]" />
                     Bus Leader
                   </div>
-                  <p className="text-sm font-black text-[#2C3038] mt-1">
+                  <p className="text-sm font-black text-[#F3F5F8] mt-1">
                     {currentUser["Bus Leader"] || "TBA"}
                   </p>
                 </div>
 
-                <div className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_7px_#d8dde6,inset_-3px_-3px_7px_#ffffff]">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#2C3038]/50">
-                    <Home className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                <div className="p-3 rounded-2xl bg-[#1E2229] border border-[#9AA3B2]/20 hover:border-[#C8D0DC]/50 transition-colors">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#9AA3B2]">
+                    <Home className="w-3.5 h-3.5 text-[#FF6A1A]" />
                     Room Number
                   </div>
-                  <p className="text-sm font-black text-[#2C3038] mt-1">
+                  <p className="text-sm font-black text-[#F3F5F8] mt-1">
                     Room {currentUser["Room Number"] || "TBA"}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5 reveal-2">
+            <div className="rounded-3xl p-4 bg-[#262B34] border border-[#9AA3B2]/30 shadow-lg space-y-2.5 reveal-2 hover-lift">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-black text-[#2C3038]">
-                  <Megaphone className="w-4 h-4 text-[#FF5E1A]" />
+                <div className="flex items-center gap-2 text-xs font-black text-[#F3F5F8]">
+                  <Megaphone className="w-4 h-4 text-[#FF6A1A]" />
                   <span>Announcements</span>
                   {unreadAlertsCount > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#FF5E1A] text-white text-[10px] font-black">
+                    <span className="px-2 py-0.5 rounded-full bg-[#FF6A1A] text-white text-[10px] font-black">
                       {unreadAlertsCount} New
                     </span>
                   )}
                 </div>
                 <button
                   onClick={() => setActiveTab("alerts")}
-                  className="text-[11px] font-extrabold text-[#FF5E1A]"
+                  className="text-[11px] font-extrabold text-[#FF6A1A] hover:underline"
                 >
                   All ({announcements.length}) →
                 </button>
               </div>
 
               {announcements.length === 0 ? (
-                <p className="text-xs font-semibold text-[#2C3038]/60 bg-[#F4F6F9] p-3 rounded-2xl shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff]">
+                <p className="text-xs font-semibold text-[#C8D0DC]/75 bg-[#1E2229] p-3 rounded-2xl border border-[#9AA3B2]/20">
                   No announcements posted yet.
                 </p>
               ) : (
@@ -800,17 +789,17 @@ export default function App() {
                   {announcements.slice(0, 2).map((ann, idx) => (
                     <div
                       key={ann.id}
-                      className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff]"
+                      className="p-3 rounded-2xl bg-[#1E2229] border border-[#9AA3B2]/20 hover:border-[#FF6A1A]/40 transition-colors"
                     >
-                      <div className="flex items-center justify-between text-[10px] font-extrabold uppercase text-[#FF5E1A] mb-0.5">
+                      <div className="flex items-center justify-between text-[10px] font-extrabold uppercase text-[#FF6A1A] mb-0.5">
                         <span>{idx === 0 ? "Latest Alert" : "Update"}</span>
                         {ann.author && (
-                          <span className="text-[#2C3038]/50 normal-case font-bold">
+                          <span className="text-[#9AA3B2] normal-case font-bold">
                             {ann.author}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs font-bold text-[#2C3038] leading-snug">
+                      <p className="text-xs font-bold text-[#F3F5F8] leading-snug">
                         {ann.text}
                       </p>
                     </div>
@@ -819,18 +808,18 @@ export default function App() {
               )}
             </div>
 
-            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3.5 reveal-3">
-              <div className="p-4 rounded-2xl bg-[#2C3038] text-white space-y-2.5">
+            <div className="rounded-3xl p-4 bg-[#262B34] border border-[#9AA3B2]/30 shadow-lg space-y-3.5 reveal-3 hover-lift">
+              <div className="p-4 rounded-2xl bg-[#1E2229] border border-[#9AA3B2]/25 text-white space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-[#FF5E1A]/20 text-[#FF5E1A]">
+                    <div className="p-2.5 rounded-xl bg-[#FF6A1A]/20 text-[#FF6A1A]">
                       <Trophy className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-white/60 block">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#9AA3B2] block">
                         My Sports Squad
                       </span>
-                      <span className="text-lg font-black tracking-wide">
+                      <span className="text-lg font-black tracking-wide text-[#F3F5F8]">
                         {myTeamName ? `Team ${myTeamName}` : "Unassigned"}
                       </span>
                     </div>
@@ -838,22 +827,22 @@ export default function App() {
 
                   {myTeamData && (
                     <div className="text-right">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#FF5E1A] text-white text-[11px] font-black">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#FF6A1A] text-white text-[11px] font-black">
                         Rank #{myTeamData.rank}
                       </span>
-                      <span className="block text-sm font-black text-white mt-1">
+                      <span className="block text-sm font-black text-[#C8D0DC] mt-1">
                         {myTeamData.score} pts
                       </span>
                     </div>
                   )}
                 </div>
 
-                <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
-                  <span className="text-white/65 font-semibold flex items-center gap-1.5">
-                    <Crown className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                <div className="pt-2 border-t border-[#9AA3B2]/20 flex items-center justify-between text-xs">
+                  <span className="text-[#9AA3B2] font-semibold flex items-center gap-1.5">
+                    <Crown className="w-3.5 h-3.5 text-[#FF6A1A]" />
                     Team Leader
                   </span>
-                  <span className="font-extrabold text-white">
+                  <span className="font-extrabold text-[#C8D0DC]">
                     {myTeamData?.leader
                       ? myTeamData.leader
                       : "To Be Announced"}
@@ -864,15 +853,15 @@ export default function App() {
               {myTeamData && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#2C3038]/60 flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#C8D0DC]/80 flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-[#FF6A1A]" />
                       Squad Members ({myTeamData.members.length})
                     </span>
                     {myTeamData.members.length > 8 && (
                       <button
                         type="button"
                         onClick={() => setShowAllSquad(!showAllSquad)}
-                        className="text-[11px] font-extrabold text-[#FF5E1A] flex items-center gap-0.5"
+                        className="text-[11px] font-extrabold text-[#FF6A1A] hover:underline flex items-center gap-0.5"
                       >
                         {showAllSquad ? (
                           <>
@@ -888,7 +877,7 @@ export default function App() {
                   </div>
 
                   {myTeamData.members.length === 0 ? (
-                    <p className="text-xs font-semibold text-[#2C3038]/50 px-1">
+                    <p className="text-xs font-semibold text-[#9AA3B2] px-1">
                       Sync all attendees from your sheet to see your full squad roster.
                     </p>
                   ) : (
@@ -907,13 +896,13 @@ export default function App() {
                         return (
                           <span
                             key={member.id || member["Phone Number"]}
-                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 ${
+                            className={`px-2.5 py-1 rounded-xl text-[11px] font-bold flex items-center gap-1 transition-colors ${
                               isMe
-                                ? "bg-[#FF5E1A]/15 text-[#FF5E1A] border border-[#FF5E1A]/30"
-                                : "bg-[#F4F6F9] text-[#2C3038] shadow-[inset_2px_2px_4px_#d8dde6,inset_-2px_-2px_4px_#ffffff]"
+                                ? "bg-[#FF6A1A]/20 text-[#FF6A1A] border border-[#FF6A1A]/50"
+                                : "bg-[#1E2229] text-[#C8D0DC] border border-[#9AA3B2]/20 hover:border-[#C8D0DC]/50"
                             }`}
                           >
-                            {isLeader && <Crown className="w-3 h-3 text-[#FF5E1A]" />}
+                            {isLeader && <Crown className="w-3 h-3 text-[#FF6A1A]" />}
                             {member.Name}
                             {isMe ? " (You)" : ""}
                           </span>
@@ -926,7 +915,7 @@ export default function App() {
 
               {leaderboard.length > 0 && (
                 <div className="space-y-2 pt-1">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#2C3038]/60 block">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#C8D0DC]/80 block">
                     Live Team Standings
                   </span>
                   <div className="space-y-1.5">
@@ -936,27 +925,27 @@ export default function App() {
                       return (
                         <div
                           key={team.name}
-                          className={`px-3 py-2.5 rounded-2xl flex items-center justify-between text-xs ${
+                          className={`px-3 py-2.5 rounded-2xl flex items-center justify-between text-xs transition-colors ${
                             isMyTeam
-                              ? "bg-[#FF5E1A]/10 border border-[#FF5E1A]/30"
-                              : "bg-[#F4F6F9] shadow-[inset_2px_2px_5px_#d8dde6,inset_-2px_-2px_5px_#ffffff]"
+                              ? "bg-[#FF6A1A]/15 border border-[#FF6A1A]/45"
+                              : "bg-[#1E2229] border border-[#9AA3B2]/20 hover:border-[#C8D0DC]/45"
                           }`}
                         >
                           <div className="flex items-center gap-2.5">
                             <span
                               className={`w-6 h-6 rounded-lg font-black text-[11px] flex items-center justify-center ${
                                 team.rank === 1
-                                  ? "bg-[#FF5E1A] text-white"
-                                  : "bg-[#2C3038]/10 text-[#2C3038]"
+                                  ? "bg-[#FF6A1A] text-white"
+                                  : "bg-[#2E343F] text-[#C8D0DC]"
                               }`}
                             >
                               #{team.rank}
                             </span>
                             <div>
-                              <span className="font-black text-[#2C3038]">
+                              <span className="font-black text-[#F3F5F8]">
                                 Team {team.name}
                               </span>
-                              <span className="block text-[10px] font-semibold text-[#2C3038]/55">
+                              <span className="block text-[10px] font-semibold text-[#9AA3B2]">
                                 {team.leader
                                   ? `Leader: ${team.leader}`
                                   : "Leader: TBA"}
@@ -964,7 +953,7 @@ export default function App() {
                             </div>
                           </div>
 
-                          <span className="font-black text-sm text-[#FF5E1A]">
+                          <span className="font-black text-sm text-[#FF6A1A]">
                             {team.score} <span className="text-[10px]">pts</span>
                           </span>
                         </div>
@@ -981,17 +970,17 @@ export default function App() {
         {activeTab === "alerts" && (
           <div className="space-y-3.5 reveal-1">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
-                <Bell className="w-5 h-5 text-[#FF5E1A]" />
+              <h2 className="text-lg font-black text-[#F3F5F8] flex items-center gap-2">
+                <Bell className="w-5 h-5 text-[#FF6A1A]" />
                 All Announcements
               </h2>
-              <span className="text-xs font-bold text-[#2C3038]/60">
+              <span className="text-xs font-bold text-[#9AA3B2]">
                 {announcements.length} updates
               </span>
             </div>
 
             {announcements.length === 0 ? (
-              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] text-center text-xs font-semibold text-[#2C3038]/60 reveal-2">
+              <div className="p-6 rounded-3xl bg-[#262B34] border border-[#9AA3B2]/30 text-center text-xs font-semibold text-[#C8D0DC]/75 reveal-2">
                 No announcements posted yet. Live updates from admins will appear here.
               </div>
             ) : (
@@ -999,19 +988,19 @@ export default function App() {
                 <div
                   key={ann.id}
                   style={{ animationDelay: `${Math.min(index * 55, 350)}ms` }}
-                  className="p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-1.5 reveal-1"
+                  className="p-4 rounded-2xl bg-[#262B34] border border-[#9AA3B2]/30 space-y-1.5 reveal-1 hover-lift"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5E1A]">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF6A1A]">
                       {index === 0 ? "Latest Alert" : "Update"}
                     </span>
                     {ann.author && (
-                      <span className="text-[10px] font-bold text-[#2C3038]/50">
+                      <span className="text-[10px] font-bold text-[#9AA3B2]">
                         By {ann.author}
                       </span>
                     )}
                   </div>
-                  <p className="text-sm font-bold text-[#2C3038] leading-snug">
+                  <p className="text-sm font-bold text-[#F3F5F8] leading-snug">
                     {ann.text}
                   </p>
                 </div>
@@ -1023,13 +1012,13 @@ export default function App() {
         {/* TAB 3: SCHEDULE */}
         {activeTab === "schedule" && (
           <div className="space-y-3.5 reveal-1">
-            <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
-              <Clock className="w-5 h-5 text-[#FF5E1A]" />
+            <h2 className="text-lg font-black text-[#F3F5F8] flex items-center gap-2">
+              <Clock className="w-5 h-5 text-[#FF6A1A]" />
               Retreat Schedule
             </h2>
 
             {schedule.length === 0 ? (
-              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] text-center text-xs font-semibold text-[#2C3038]/60 reveal-2">
+              <div className="p-6 rounded-3xl bg-[#262B34] border border-[#9AA3B2]/30 text-center text-xs font-semibold text-[#C8D0DC]/75 reveal-2">
                 Schedule items synced from your Google Sheet will appear here.
               </div>
             ) : (
@@ -1037,20 +1026,20 @@ export default function App() {
                 <div
                   key={item.id || idx}
                   style={{ animationDelay: `${Math.min(idx * 55, 350)}ms` }}
-                  className="p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-start gap-3.5 reveal-1"
+                  className="p-4 rounded-2xl bg-[#262B34] border border-[#9AA3B2]/30 flex items-start gap-3.5 reveal-1 hover-lift"
                 >
-                  <div className="px-2.5 py-1.5 rounded-xl bg-[#FF5E1A]/10 text-[#FF5E1A] text-xs font-black shrink-0">
+                  <div className="px-2.5 py-1.5 rounded-xl bg-[#FF6A1A]/20 text-[#FF6A1A] border border-[#FF6A1A]/35 text-xs font-black shrink-0">
                     {item.Time || item.time || "TBA"}
                   </div>
                   <div>
-                    <span className="text-[10px] font-extrabold uppercase text-[#2C3038]/50">
+                    <span className="text-[10px] font-extrabold uppercase text-[#9AA3B2]">
                       {item.Day || item.day || "Session"}
                     </span>
-                    <h3 className="text-sm font-black text-[#2C3038]">
+                    <h3 className="text-sm font-black text-[#F3F5F8]">
                       {item.Event || item.title || "Activity"}
                     </h3>
                     {(item.Location || item.location) && (
-                      <p className="text-xs text-[#2C3038]/60 mt-0.5">
+                      <p className="text-xs text-[#C8D0DC]/75 mt-0.5">
                         📍 {item.Location || item.location}
                       </p>
                     )}
@@ -1064,39 +1053,39 @@ export default function App() {
         {/* TAB 4: SONGBOOK */}
         {activeTab === "songs" && (
           <div className="space-y-3.5 reveal-1">
-            <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
-              <Music className="w-5 h-5 text-[#FF5E1A]" />
+            <h2 className="text-lg font-black text-[#F3F5F8] flex items-center gap-2">
+              <Music className="w-5 h-5 text-[#FF6A1A]" />
               Retreat Songbook
             </h2>
 
             <div className="relative reveal-1">
-              <Search className="w-4 h-4 text-[#2C3038]/40 absolute left-4 top-3.5" />
+              <Search className="w-4 h-4 text-[#9AA3B2] absolute left-4 top-3.5" />
               <input
                 type="text"
                 placeholder="Search song title or lyrics..."
                 value={songSearch}
                 onChange={(e) => setSongSearch(e.target.value)}
-                className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#F4F6F9] text-sm font-semibold shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff] focus:outline-none"
+                className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#262B34] text-[#F3F5F8] placeholder-[#9AA3B2]/60 text-sm font-semibold border border-[#9AA3B2]/30 hover:border-[#C8D0DC]/50 focus:outline-none focus:border-[#FF6A1A] transition-colors"
               />
             </div>
 
             {selectedSong ? (
-              <div className="p-5 rounded-3xl bg-[#F4F6F9] shadow-[8px_8px_20px_#d8dde6,-8px_-8px_20px_#ffffff] border border-white space-y-3 reveal-1">
+              <div className="p-5 rounded-3xl bg-[#262B34] border border-[#9AA3B2]/30 shadow-xl space-y-3 reveal-1">
                 <button
                   onClick={() => setSelectedSong(null)}
-                  className="text-xs font-extrabold text-[#FF5E1A]"
+                  className="text-xs font-extrabold text-[#FF6A1A] hover:underline"
                 >
                   ← Back to Song List
                 </button>
-                <h3 className="text-xl font-black text-[#2C3038]">
+                <h3 className="text-xl font-black text-[#F3F5F8]">
                   {selectedSong.Title || selectedSong.title}
                 </h3>
-                <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-[#2C3038]/85">
+                <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-[#C8D0DC]">
                   {selectedSong.Lyrics || selectedSong.lyrics || "Lyrics coming soon."}
                 </pre>
               </div>
             ) : filteredSongs.length === 0 ? (
-              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] text-center text-xs font-semibold text-[#2C3038]/60 reveal-2">
+              <div className="p-6 rounded-3xl bg-[#262B34] border border-[#9AA3B2]/30 text-center text-xs font-semibold text-[#C8D0DC]/75 reveal-2">
                 No songs synced yet. Add songs to your "Songs" sheet tab and sync!
               </div>
             ) : (
@@ -1106,17 +1095,17 @@ export default function App() {
                     key={song.id || idx}
                     style={{ animationDelay: `${Math.min(idx * 45, 320)}ms` }}
                     onClick={() => setSelectedSong(song)}
-                    className="w-full text-left p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-center justify-between active:scale-[0.99] transition reveal-1"
+                    className="w-full text-left p-4 rounded-2xl bg-[#262B34] border border-[#9AA3B2]/30 flex items-center justify-between active:scale-[0.99] transition reveal-1 hover-lift"
                   >
                     <div>
-                      <span className="text-xs font-black text-[#FF5E1A] mr-2">
+                      <span className="text-xs font-black text-[#FF6A1A] mr-2">
                         #{song.Number || idx + 1}
                       </span>
-                      <span className="text-sm font-bold text-[#2C3038]">
+                      <span className="text-sm font-bold text-[#F3F5F8]">
                         {song.Title || song.title}
                       </span>
                     </div>
-                    <span className="text-xs font-bold text-[#2C3038]/40">View →</span>
+                    <span className="text-xs font-bold text-[#9AA3B2]">View →</span>
                   </button>
                 ))}
               </div>
@@ -1127,19 +1116,19 @@ export default function App() {
         {/* TAB 5: MEAL & PRAYER MATCHMAKING */}
         {activeTab === "connect" && (
           <div className="space-y-3.5 reveal-1">
-            <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
-              <Utensils className="w-5 h-5 text-[#FF5E1A]" />
+            <h2 className="text-lg font-black text-[#F3F5F8] flex items-center gap-2">
+              <Utensils className="w-5 h-5 text-[#FF6A1A]" />
               Meal & Prayer Match
             </h2>
 
             <form
               onSubmit={handleCreateMealRequest}
-              className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3 reveal-2"
+              className="p-4 rounded-3xl bg-[#262B34] border border-[#9AA3B2]/30 shadow-lg space-y-3 reveal-2"
             >
               <select
                 value={selectedMealSlot}
                 onChange={(e) => setSelectedMealSlot(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F6F9] text-xs font-bold shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#1E2229] text-[#F3F5F8] text-xs font-bold border border-[#9AA3B2]/30 focus:outline-none focus:border-[#FF6A1A]"
               >
                 <option>Day 1 - Dinner</option>
                 <option>Day 2 - Breakfast</option>
@@ -1154,12 +1143,12 @@ export default function App() {
                 placeholder="Add a note (e.g., Let's grab dinner & pray together)"
                 value={mealNote}
                 onChange={(e) => setMealNote(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F6F9] text-xs font-semibold shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#1E2229] text-[#F3F5F8] placeholder-[#9AA3B2]/60 text-xs font-semibold border border-[#9AA3B2]/30 focus:outline-none focus:border-[#FF6A1A]"
               />
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#FF5E1A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md active:scale-[0.98] transition"
+                className="w-full py-2.5 rounded-xl bg-[#FF6A1A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md hover:bg-[#ff7b33] active:scale-[0.98] transition-all"
               >
                 <Plus className="w-4 h-4" /> Invite a Companion
               </button>
@@ -1173,21 +1162,21 @@ export default function App() {
                   <div
                     key={item.id}
                     style={{ animationDelay: `${Math.min(idx * 55, 350)}ms` }}
-                    className="p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-center justify-between gap-3 reveal-1"
+                    className="p-4 rounded-2xl bg-[#262B34] border border-[#9AA3B2]/30 flex items-center justify-between gap-3 reveal-1 hover-lift"
                   >
                     <div>
-                      <span className="text-[10px] font-extrabold uppercase text-[#FF5E1A]">
+                      <span className="text-[10px] font-extrabold uppercase text-[#FF6A1A]">
                         {item.slot}
                       </span>
-                      <h4 className="text-sm font-black text-[#2C3038]">
+                      <h4 className="text-sm font-black text-[#F3F5F8]">
                         {item.hostName}{" "}
-                        <span className="text-[11px] font-semibold text-[#2C3038]/50">
+                        <span className="text-[11px] font-semibold text-[#9AA3B2]">
                           ({item.hostCategory})
                         </span>
                       </h4>
-                      <p className="text-xs text-[#2C3038]/70 mt-0.5">{item.note}</p>
+                      <p className="text-xs text-[#C8D0DC]/80 mt-0.5">{item.note}</p>
                       {isMatched && (
-                        <p className="text-[11px] font-extrabold text-emerald-600 mt-1 flex items-center gap-1">
+                        <p className="text-[11px] font-extrabold text-emerald-400 mt-1 flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" /> Paired with{" "}
                           {item.partnerName}
                         </p>
@@ -1197,7 +1186,7 @@ export default function App() {
                     {!isMatched && !isMine && (
                       <button
                         onClick={() => handleJoinMeal(item)}
-                        className="px-3.5 py-2 rounded-xl bg-[#2C3038] text-white text-xs font-extrabold shrink-0 active:scale-95 transition"
+                        className="px-3.5 py-2 rounded-xl bg-[#2E343F] border border-[#C8D0DC]/35 text-[#F3F5F8] hover:bg-[#FF6A1A] hover:border-[#FF6A1A] text-xs font-extrabold shrink-0 active:scale-95 transition-all"
                       >
                         Join
                       </button>
@@ -1212,15 +1201,15 @@ export default function App() {
         {/* TAB 6: ADMIN PANEL */}
         {activeTab === "admin" && isAdmin && (
           <div className="space-y-4 reveal-1">
-            <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#FF5E1A]" />
+            <h2 className="text-lg font-black text-[#F3F5F8] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#FF6A1A]" />
               Admin Control Center
             </h2>
 
-            <div className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3 reveal-2">
+            <div className="p-4 rounded-3xl bg-[#262B34] border border-[#9AA3B2]/30 shadow-lg space-y-3 reveal-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold uppercase text-[#2C3038]/70 flex items-center gap-1.5">
-                  <Trophy className="w-4 h-4 text-[#FF5E1A]" />
+                <span className="text-xs font-extrabold uppercase text-[#C8D0DC] flex items-center gap-1.5">
+                  <Trophy className="w-4 h-4 text-[#FF6A1A]" />
                   Sports Scoreboard & Leaders
                 </span>
               </div>
@@ -1231,11 +1220,11 @@ export default function App() {
                   placeholder="Add team name (e.g., Lion)"
                   value={newTeamName}
                   onChange={(e) => setNewTeamName(e.target.value)}
-                  className="flex-1 px-3 py-2 rounded-xl bg-[#F4F6F9] text-xs font-semibold shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] focus:outline-none"
+                  className="flex-1 px-3 py-2 rounded-xl bg-[#1E2229] text-[#F3F5F8] placeholder-[#9AA3B2]/60 text-xs font-semibold border border-[#9AA3B2]/30 focus:outline-none focus:border-[#FF6A1A]"
                 />
                 <button
                   type="submit"
-                  className="px-3 py-2 rounded-xl bg-[#2C3038] text-white text-xs font-extrabold"
+                  className="px-3 py-2 rounded-xl bg-[#2E343F] border border-[#C8D0DC]/35 hover:border-[#FF6A1A] text-[#F3F5F8] text-xs font-extrabold transition-colors"
                 >
                   + Team
                 </button>
@@ -1250,14 +1239,14 @@ export default function App() {
                   return (
                     <div
                       key={team.name}
-                      className="p-3 rounded-2xl bg-[#F4F6F9] shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] space-y-2.5"
+                      className="p-3 rounded-2xl bg-[#1E2229] border border-[#9AA3B2]/20 hover:border-[#C8D0DC]/40 transition-colors space-y-2.5"
                     >
                       <div className="flex items-center justify-between">
                         <div>
-                          <span className="text-xs font-black text-[#2C3038]">
+                          <span className="text-xs font-black text-[#F3F5F8]">
                             #{team.rank} Team {team.name}
                           </span>
-                          <span className="block text-[10px] font-bold text-[#2C3038]/55">
+                          <span className="block text-[10px] font-bold text-[#9AA3B2]">
                             {team.members.length} members synced
                           </span>
                         </div>
@@ -1266,17 +1255,17 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => handleAdjustTeamScore(team.name, -5)}
-                            className="px-2 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-black border border-red-200"
+                            className="px-2 py-1 rounded-lg bg-red-950/60 text-red-300 text-xs font-black border border-red-400/30 hover:bg-red-900/60 transition-colors"
                           >
                             -5
                           </button>
-                          <span className="min-w-[44px] text-center text-sm font-black text-[#FF5E1A]">
+                          <span className="min-w-[44px] text-center text-sm font-black text-[#FF6A1A]">
                             {team.score}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleAdjustTeamScore(team.name, 10)}
-                            className="px-2 py-1 rounded-lg bg-[#FF5E1A] text-white text-xs font-black"
+                            className="px-2 py-1 rounded-lg bg-[#FF6A1A] text-white text-xs font-black hover:bg-[#ff7b33] transition-colors"
                           >
                             +10
                           </button>
@@ -1294,12 +1283,12 @@ export default function App() {
                               [team.name]: e.target.value,
                             })
                           }
-                          className="flex-1 px-2.5 py-1.5 rounded-xl bg-white/80 text-xs font-semibold text-[#2C3038] border border-white focus:outline-none"
+                          className="flex-1 px-2.5 py-1.5 rounded-xl bg-[#262B34] text-xs font-semibold text-[#F3F5F8] placeholder-[#9AA3B2]/60 border border-[#9AA3B2]/25 focus:outline-none focus:border-[#FF6A1A]"
                         />
                         <button
                           type="button"
                           onClick={() => handleSaveTeamLeader(team.name)}
-                          className="px-3 py-1.5 rounded-xl bg-[#2C3038] text-white text-[11px] font-extrabold"
+                          className="px-3 py-1.5 rounded-xl bg-[#2E343F] border border-[#C8D0DC]/35 hover:border-[#FF6A1A] text-[#F3F5F8] text-[11px] font-extrabold transition-colors"
                         >
                           Save
                         </button>
@@ -1312,9 +1301,9 @@ export default function App() {
 
             <form
               onSubmit={handlePostAnnouncement}
-              className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3 reveal-3"
+              className="p-4 rounded-3xl bg-[#262B34] border border-[#9AA3B2]/30 shadow-lg space-y-3 reveal-3"
             >
-              <label className="text-xs font-extrabold uppercase text-[#2C3038]/70">
+              <label className="text-xs font-extrabold uppercase text-[#C8D0DC]">
                 Broadcast Announcement Alert
               </label>
               <textarea
@@ -1322,29 +1311,29 @@ export default function App() {
                 placeholder="Type announcement for all attendees..."
                 value={newAnnouncement}
                 onChange={(e) => setNewAnnouncement(e.target.value)}
-                className="w-full p-3 rounded-xl bg-[#F4F6F9] text-xs font-semibold shadow-[inset_3px_3px_6px_#d8dde6,inset_-3px_-3px_6px_#ffffff] focus:outline-none"
+                className="w-full p-3 rounded-xl bg-[#1E2229] text-[#F3F5F8] placeholder-[#9AA3B2]/60 text-xs font-semibold border border-[#9AA3B2]/30 focus:outline-none focus:border-[#FF6A1A]"
               />
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#FF5E1A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 rounded-xl bg-[#FF6A1A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 hover:bg-[#ff7b33] transition-colors"
               >
                 <Send className="w-3.5 h-3.5" /> Post Alert
               </button>
             </form>
 
             <div className="space-y-2 reveal-3">
-              <h3 className="text-xs font-extrabold uppercase text-[#2C3038]/60">
+              <h3 className="text-xs font-extrabold uppercase text-[#9AA3B2]">
                 Active Alerts ({announcements.length})
               </h3>
               {announcements.map((ann) => (
                 <div
                   key={ann.id}
-                  className="p-3.5 rounded-2xl bg-[#F4F6F9] shadow-[4px_4px_10px_#d8dde6,-4px_-4px_10px_#ffffff] flex items-center justify-between gap-2"
+                  className="p-3.5 rounded-2xl bg-[#262B34] border border-[#9AA3B2]/25 flex items-center justify-between gap-2 hover:border-[#FF6A1A]/40 transition-colors"
                 >
-                  <p className="text-xs font-semibold text-[#2C3038]">{ann.text}</p>
+                  <p className="text-xs font-semibold text-[#F3F5F8]">{ann.text}</p>
                   <button
                     onClick={() => handleDeleteAnnouncement(ann.id)}
-                    className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
+                    className="p-1.5 text-red-400 hover:bg-red-950/60 rounded-lg transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1352,9 +1341,9 @@ export default function App() {
               ))}
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#2C3038] text-white flex items-center justify-between reveal-3">
-              <span className="text-xs font-bold">Total Synced Attendees</span>
-              <span className="text-lg font-black text-[#FF5E1A]">
+            <div className="p-4 rounded-2xl bg-[#2E343F] border border-[#C8D0DC]/30 text-[#F3F5F8] flex items-center justify-between reveal-3">
+              <span className="text-xs font-bold text-[#C8D0DC]">Total Synced Attendees</span>
+              <span className="text-lg font-black text-[#FF6A1A]">
                 {attendees.length}
               </span>
             </div>
@@ -1362,12 +1351,12 @@ export default function App() {
         )}
       </main>
 
-      <nav className="fixed bottom-0 inset-x-0 bg-[#F4F6F9]/95 backdrop-blur-md border-t border-white px-2 py-2 z-40">
+      <nav className="fixed bottom-0 inset-x-0 bg-[#262B34]/95 backdrop-blur-md border-t border-[#9AA3B2]/30 px-2 py-2 z-40">
         <div className="max-w-md mx-auto flex items-center justify-around">
           <button
             onClick={() => setActiveTab("pass")}
-            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 transition-transform active:scale-90 ${
-              activeTab === "pass" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 rounded-xl hover:bg-[#2E343F] transition-all active:scale-90 ${
+              activeTab === "pass" ? "text-[#FF6A1A]" : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
             }`}
           >
             <UserCheck className="w-5 h-5" />
@@ -1376,14 +1365,14 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab("alerts")}
-            className={`relative flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 transition-transform active:scale-90 ${
-              activeTab === "alerts" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
+            className={`relative flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 rounded-xl hover:bg-[#2E343F] transition-all active:scale-90 ${
+              activeTab === "alerts" ? "text-[#FF6A1A]" : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
             }`}
           >
             <div className="relative">
               <Bell className="w-5 h-5" />
               {unreadAlertsCount > 0 && (
-                <span className="-top-1.5 -right-2 absolute min-w-[16px] h-4 px-1 rounded-full bg-[#FF5E1A] text-white text-[9px] font-black flex items-center justify-center shadow">
+                <span className="-top-1.5 -right-2 absolute min-w-[16px] h-4 px-1 rounded-full bg-[#FF6A1A] text-white text-[9px] font-black flex items-center justify-center shadow">
                   {unreadAlertsCount}
                 </span>
               )}
@@ -1393,8 +1382,8 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab("schedule")}
-            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 transition-transform active:scale-90 ${
-              activeTab === "schedule" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 rounded-xl hover:bg-[#2E343F] transition-all active:scale-90 ${
+              activeTab === "schedule" ? "text-[#FF6A1A]" : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
             }`}
           >
             <Clock className="w-5 h-5" />
@@ -1403,8 +1392,8 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab("songs")}
-            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 transition-transform active:scale-90 ${
-              activeTab === "songs" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 rounded-xl hover:bg-[#2E343F] transition-all active:scale-90 ${
+              activeTab === "songs" ? "text-[#FF6A1A]" : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
             }`}
           >
             <Music className="w-5 h-5" />
@@ -1413,8 +1402,8 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab("connect")}
-            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 transition-transform active:scale-90 ${
-              activeTab === "connect" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 rounded-xl hover:bg-[#2E343F] transition-all active:scale-90 ${
+              activeTab === "connect" ? "text-[#FF6A1A]" : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
             }`}
           >
             <MessageSquare className="w-5 h-5" />
@@ -1424,8 +1413,8 @@ export default function App() {
           {isAdmin && (
             <button
               onClick={() => setActiveTab("admin")}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 transition-transform active:scale-90 ${
-                activeTab === "admin" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
+              className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 rounded-xl hover:bg-[#2E343F] transition-all active:scale-90 ${
+                activeTab === "admin" ? "text-[#FF6A1A]" : "text-[#C8D0DC]/75 hover:text-[#F3F5F8]"
               }`}
             >
               <ShieldCheck className="w-5 h-5" />
