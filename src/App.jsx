@@ -54,47 +54,60 @@ const FALLBACK_USERS = {
   },
 };
 
-function SkeletonScreen() {
+function SkeletonScreen({ statusText = "Loading Agape 2026..." }) {
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans animate-pulse">
+    <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans">
+      {/* Top Smooth Progress Bar */}
+      <div className="fixed top-0 inset-x-0 h-1 bg-[#e4e8ef] overflow-hidden z-50">
+        <div className="h-full w-1/2 bg-gradient-to-r from-[#FF5E1A]/40 via-[#FF5E1A] to-[#FF5E1A]/40 animate-[shimmerSweep_1.2s_infinite]" />
+      </div>
+
       <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
-        <div className="flex items-center justify-between px-1">
+        {/* Header Skeleton */}
+        <div className="flex items-center justify-between px-1 reveal-1">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#e3e7ee]" />
-            <div className="h-4 w-28 rounded-lg bg-[#e3e7ee]" />
+            <div className="w-8 h-8 rounded-xl skeleton-shimmer" />
+            <div className="h-4 w-28 rounded-lg skeleton-shimmer" />
           </div>
-          <div className="h-7 w-14 rounded-xl bg-[#e3e7ee]" />
+          <div className="h-7 w-14 rounded-xl skeleton-shimmer" />
         </div>
 
-        <div className="rounded-3xl p-5 bg-[#F4F6F9] shadow-[7px_7px_16px_#d8dde6,-7px_-7px_16px_#ffffff] border border-white space-y-4">
+        {/* Pass Card Skeleton */}
+        <div className="rounded-3xl p-5 bg-[#F4F6F9] shadow-[7px_7px_16px_#d8dde6,-7px_-7px_16px_#ffffff] border border-white space-y-4 reveal-1">
           <div className="flex justify-between items-start">
             <div className="space-y-2">
-              <div className="h-2.5 w-24 rounded bg-[#e3e7ee]" />
-              <div className="h-6 w-36 rounded-lg bg-[#e3e7ee]" />
-              <div className="h-3 w-44 rounded bg-[#e3e7ee]" />
+              <div className="h-2.5 w-24 rounded skeleton-shimmer" />
+              <div className="h-6 w-36 rounded-lg skeleton-shimmer" />
+              <div className="h-3 w-44 rounded skeleton-shimmer" />
             </div>
-            <div className="h-7 w-11 rounded-xl bg-[#e3e7ee]" />
+            <div className="h-7 w-11 rounded-xl skeleton-shimmer" />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="h-14 rounded-2xl bg-[#e3e7ee]/70" />
-            <div className="h-14 rounded-2xl bg-[#e3e7ee]/70" />
-            <div className="h-14 rounded-2xl bg-[#e3e7ee]/70" />
-            <div className="h-14 rounded-2xl bg-[#e3e7ee]/70" />
+            <div className="h-14 rounded-2xl skeleton-shimmer" />
+            <div className="h-14 rounded-2xl skeleton-shimmer" />
+            <div className="h-14 rounded-2xl skeleton-shimmer" />
+            <div className="h-14 rounded-2xl skeleton-shimmer" />
           </div>
         </div>
 
-        <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5">
-          <div className="h-3.5 w-32 rounded bg-[#e3e7ee]" />
-          <div className="h-12 rounded-2xl bg-[#e3e7ee]/70" />
-          <div className="h-12 rounded-2xl bg-[#e3e7ee]/70" />
+        {/* Announcements Skeleton */}
+        <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5 reveal-2">
+          <div className="h-3.5 w-32 rounded skeleton-shimmer" />
+          <div className="h-12 rounded-2xl skeleton-shimmer" />
+          <div className="h-12 rounded-2xl skeleton-shimmer" />
         </div>
 
-        <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3">
-          <div className="h-20 rounded-2xl bg-[#e3e7ee]" />
-          <div className="h-11 rounded-2xl bg-[#e3e7ee]/70" />
-          <div className="h-11 rounded-2xl bg-[#e3e7ee]/70" />
+        {/* Sports Squad Skeleton */}
+        <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3 reveal-3">
+          <div className="h-20 rounded-2xl skeleton-shimmer" />
+          <div className="h-11 rounded-2xl skeleton-shimmer" />
+          <div className="h-11 rounded-2xl skeleton-shimmer" />
         </div>
+
+        <p className="text-center text-[11px] font-bold tracking-wide text-[#2C3038]/50 pt-1">
+          {statusText}
+        </p>
       </main>
     </div>
   );
@@ -103,16 +116,19 @@ function SkeletonScreen() {
 export default function App() {
   const [phoneInput, setPhoneInput] = useState("");
   const [currentUser, setCurrentUser] = useState(null);
+  const [booting, setBooting] = useState(true);
   const [loading, setLoading] = useState(false);
   const [dataLoading, setDataLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [activeTab, setActiveTab] = useState("pass");
 
+  // PWA Install Prompt States
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isStandaloneMode, setIsStandaloneMode] = useState(false);
   const [installNotice, setInstallNotice] = useState("");
 
+  // Data States
   const [attendees, setAttendees] = useState([]);
   const [songs, setSongs] = useState([]);
   const [schedule, setSchedule] = useState([]);
@@ -121,6 +137,7 @@ export default function App() {
   const [teamMeta, setTeamMeta] = useState({});
   const [lastSeenAlertCount, setLastSeenAlertCount] = useState(0);
 
+  // UI Filter & Input States
   const [songSearch, setSongSearch] = useState("");
   const [selectedSong, setSelectedSong] = useState(null);
   const [newAnnouncement, setNewAnnouncement] = useState("");
@@ -128,6 +145,7 @@ export default function App() {
   const [selectedMealSlot, setSelectedMealSlot] = useState("Day 1 - Dinner");
   const [showAllSquad, setShowAllSquad] = useState(false);
 
+  // Admin Team Edit States
   const [leaderDrafts, setLeaderDrafts] = useState({});
   const [newTeamName, setNewTeamName] = useState("");
 
@@ -156,6 +174,10 @@ export default function App() {
     }
     const seen = Number(localStorage.getItem("agape_seen_alerts") || "0");
     setLastSeenAlertCount(seen);
+
+    const bootTimer = setTimeout(() => {
+      setBooting(false);
+    }, 450);
 
     const runningStandalone =
       window.matchMedia("(display-mode: standalone)").matches ||
@@ -225,6 +247,7 @@ export default function App() {
     window.addEventListener("appinstalled", handleAppInstalled);
 
     return () => {
+      clearTimeout(bootTimer);
       window.removeEventListener("pwa-install-ready", handleInstallReady);
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
       window.removeEventListener("appinstalled", handleAppInstalled);
@@ -547,15 +570,23 @@ export default function App() {
     }
   };
 
-  if (loading) {
-    return <SkeletonScreen />;
+  // Smooth Skeleton Loader during initial boot or login check
+  if (booting || loading) {
+    return (
+      <SkeletonScreen
+        statusText={
+          loading ? "Verifying your Retreat Pass..." : "Preparing Agape 2026..."
+        }
+      />
+    );
   }
 
+  // 1. LOGIN SCREEN WITH ENTRANCE REVEAL
   if (!currentUser) {
     return (
       <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] flex flex-col items-center justify-center p-5 font-sans">
-        <div className="w-full max-w-sm bg-[#F4F6F9] rounded-3xl p-7 shadow-[8px_8px_18px_#d8dde6,-8px_-8px_18px_#ffffff] border border-white/80 text-center">
-          <div className="w-20 h-20 mx-auto mb-4 rounded-2xl bg-[#F4F6F9] shadow-[5px_5px_12px_#d8dde6,-5px_-5px_12px_#ffffff] p-2 flex items-center justify-center border border-white overflow-hidden">
+        <div className="w-full max-w-sm bg-[#F4F6F9] rounded-3xl p-7 shadow-[8px_8px_18px_#d8dde6,-8px_-8px_18px_#ffffff] border border-white/80 text-center reveal-1">
+          <div className="w-20 h-20 mx-auto mb-4 rounded-2xl bg-[#F4F6F9] shadow-[5px_5px_12px_#d8dde6,-5px_-5px_12px_#ffffff] p-2 flex items-center justify-center border border-white overflow-hidden reveal-1">
             <img
               src="/logo.png"
               alt="Agape Logo"
@@ -563,14 +594,14 @@ export default function App() {
             />
           </div>
 
-          <h1 className="text-2xl font-black tracking-tight text-[#2C3038]">
+          <h1 className="text-2xl font-black tracking-tight text-[#2C3038] reveal-1">
             AGAPE <span className="text-[#FF5E1A]">2026</span>
           </h1>
-          <p className="text-xs font-semibold text-[#2C3038]/60 mt-1 mb-5">
+          <p className="text-xs font-semibold text-[#2C3038]/60 mt-1 mb-5 reveal-1">
             Yelagiri • Dec 27 – 29, 2026
           </p>
 
-          <form onSubmit={handleLogin} className="space-y-4 text-left">
+          <form onSubmit={handleLogin} className="space-y-4 text-left reveal-2">
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider text-[#2C3038]/70 mb-1.5 ml-1">
                 Registered Mobile Number
@@ -582,13 +613,13 @@ export default function App() {
                   placeholder="Enter 10-digit number"
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#F4F6F9] text-[#2C3038] font-bold text-sm shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff] focus:outline-none focus:ring-2 focus:ring-[#FF5E1A]/50"
+                  className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#F4F6F9] text-[#2C3038] font-bold text-sm shadow-[inset_4px_4px_8px_#d8dde6,inset_-4px_-4px_8px_#ffffff] focus:outline-none focus:ring-2 focus:ring-[#FF5E1A]/50 transition-shadow"
                 />
               </div>
             </div>
 
             {errorMsg && (
-              <p className="text-xs font-semibold text-red-600 bg-red-50 px-3 py-2 rounded-xl border border-red-200">
+              <p className="text-xs font-semibold text-red-600 bg-red-50 px-3 py-2 rounded-xl border border-red-200 reveal-1">
                 {errorMsg}
               </p>
             )}
@@ -603,7 +634,7 @@ export default function App() {
           </form>
 
           {!isStandaloneMode && (
-            <div className="mt-5 pt-4 border-t border-[#2C3038]/10 space-y-2">
+            <div className="mt-5 pt-4 border-t border-[#2C3038]/10 space-y-2 reveal-3">
               <button
                 type="button"
                 onClick={handleInstallApp}
@@ -615,7 +646,7 @@ export default function App() {
                 </span>
               </button>
               {installNotice && (
-                <p className="text-[11px] font-semibold text-[#2C3038]/70 leading-snug">
+                <p className="text-[11px] font-semibold text-[#2C3038]/70 leading-snug reveal-1">
                   {installNotice}
                 </p>
               )}
@@ -626,8 +657,9 @@ export default function App() {
     );
   }
 
+  // Smooth Skeleton Loader while Firestore records load
   if (dataLoading) {
-    return <SkeletonScreen />;
+    return <SkeletonScreen statusText="Syncing pass, alerts & squad standings..." />;
   }
 
   const filteredSongs = songs.filter(
@@ -640,10 +672,11 @@ export default function App() {
         .includes(songSearch.toLowerCase())
   );
 
+  // 2. MAIN APP SHELL WITH ENTRANCE REVEALS (HOME TAB LAYOUT LOCKED)
   return (
     <div className="min-h-screen bg-[#F4F6F9] text-[#2C3038] pb-24 font-sans">
       <main className="max-w-md mx-auto px-4 pt-4 space-y-4">
-        <div className="flex items-center justify-between px-1">
+        <div className="flex items-center justify-between px-1 reveal-1">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-[#F4F6F9] shadow-[3px_3px_7px_#d8dde6,-3px_-3px_7px_#ffffff] p-1 flex items-center justify-center border border-white overflow-hidden">
               <img
@@ -674,10 +707,10 @@ export default function App() {
           </button>
         </div>
 
-        {/* TAB 1: HOME (LOCKED — NO CHANGES) */}
+        {/* TAB 1: HOME (LOCKED LAYOUT — ENTRANCE REVEAL ADDED) */}
         {activeTab === "pass" && (
           <div className="space-y-4">
-            <div className="rounded-3xl p-5 bg-[#F4F6F9] shadow-[7px_7px_16px_#d8dde6,-7px_-7px_16px_#ffffff] border border-white">
+            <div className="rounded-3xl p-5 bg-[#F4F6F9] shadow-[7px_7px_16px_#d8dde6,-7px_-7px_16px_#ffffff] border border-white reveal-1">
               <div className="flex justify-between items-start mb-4">
                 <div>
                   <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#FF5E1A]">
@@ -739,7 +772,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5">
+            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-2.5 reveal-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-black text-[#2C3038]">
                   <Megaphone className="w-4 h-4 text-[#FF5E1A]" />
@@ -786,7 +819,7 @@ export default function App() {
               )}
             </div>
 
-            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3.5">
+            <div className="rounded-3xl p-4 bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3.5 reveal-3">
               <div className="p-4 rounded-2xl bg-[#2C3038] text-white space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -944,8 +977,9 @@ export default function App() {
           </div>
         )}
 
+        {/* TAB 2: ANNOUNCEMENTS (ALERTS) */}
         {activeTab === "alerts" && (
-          <div className="space-y-3.5">
+          <div className="space-y-3.5 reveal-1">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
                 <Bell className="w-5 h-5 text-[#FF5E1A]" />
@@ -957,14 +991,15 @@ export default function App() {
             </div>
 
             {announcements.length === 0 ? (
-              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] text-center text-xs font-semibold text-[#2C3038]/60">
+              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] text-center text-xs font-semibold text-[#2C3038]/60 reveal-2">
                 No announcements posted yet. Live updates from admins will appear here.
               </div>
             ) : (
               announcements.map((ann, index) => (
                 <div
                   key={ann.id}
-                  className="p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-1.5"
+                  style={{ animationDelay: `${Math.min(index * 55, 350)}ms` }}
+                  className="p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-1.5 reveal-1"
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5E1A]">
@@ -985,22 +1020,24 @@ export default function App() {
           </div>
         )}
 
+        {/* TAB 3: SCHEDULE */}
         {activeTab === "schedule" && (
-          <div className="space-y-3.5">
+          <div className="space-y-3.5 reveal-1">
             <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
               <Clock className="w-5 h-5 text-[#FF5E1A]" />
               Retreat Schedule
             </h2>
 
             {schedule.length === 0 ? (
-              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] text-center text-xs font-semibold text-[#2C3038]/60">
+              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] text-center text-xs font-semibold text-[#2C3038]/60 reveal-2">
                 Schedule items synced from your Google Sheet will appear here.
               </div>
             ) : (
               schedule.map((item, idx) => (
                 <div
                   key={item.id || idx}
-                  className="p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-start gap-3.5"
+                  style={{ animationDelay: `${Math.min(idx * 55, 350)}ms` }}
+                  className="p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-start gap-3.5 reveal-1"
                 >
                   <div className="px-2.5 py-1.5 rounded-xl bg-[#FF5E1A]/10 text-[#FF5E1A] text-xs font-black shrink-0">
                     {item.Time || item.time || "TBA"}
@@ -1024,14 +1061,15 @@ export default function App() {
           </div>
         )}
 
+        {/* TAB 4: SONGBOOK */}
         {activeTab === "songs" && (
-          <div className="space-y-3.5">
+          <div className="space-y-3.5 reveal-1">
             <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
               <Music className="w-5 h-5 text-[#FF5E1A]" />
               Retreat Songbook
             </h2>
 
-            <div className="relative">
+            <div className="relative reveal-1">
               <Search className="w-4 h-4 text-[#2C3038]/40 absolute left-4 top-3.5" />
               <input
                 type="text"
@@ -1043,7 +1081,7 @@ export default function App() {
             </div>
 
             {selectedSong ? (
-              <div className="p-5 rounded-3xl bg-[#F4F6F9] shadow-[8px_8px_20px_#d8dde6,-8px_-8px_20px_#ffffff] border border-white space-y-3">
+              <div className="p-5 rounded-3xl bg-[#F4F6F9] shadow-[8px_8px_20px_#d8dde6,-8px_-8px_20px_#ffffff] border border-white space-y-3 reveal-1">
                 <button
                   onClick={() => setSelectedSong(null)}
                   className="text-xs font-extrabold text-[#FF5E1A]"
@@ -1058,7 +1096,7 @@ export default function App() {
                 </pre>
               </div>
             ) : filteredSongs.length === 0 ? (
-              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] text-center text-xs font-semibold text-[#2C3038]/60">
+              <div className="p-6 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] text-center text-xs font-semibold text-[#2C3038]/60 reveal-2">
                 No songs synced yet. Add songs to your "Songs" sheet tab and sync!
               </div>
             ) : (
@@ -1066,8 +1104,9 @@ export default function App() {
                 {filteredSongs.map((song, idx) => (
                   <button
                     key={song.id || idx}
+                    style={{ animationDelay: `${Math.min(idx * 45, 320)}ms` }}
                     onClick={() => setSelectedSong(song)}
-                    className="w-full text-left p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-center justify-between active:scale-[0.99] transition"
+                    className="w-full text-left p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-center justify-between active:scale-[0.99] transition reveal-1"
                   >
                     <div>
                       <span className="text-xs font-black text-[#FF5E1A] mr-2">
@@ -1085,8 +1124,9 @@ export default function App() {
           </div>
         )}
 
+        {/* TAB 5: MEAL & PRAYER MATCHMAKING */}
         {activeTab === "connect" && (
-          <div className="space-y-3.5">
+          <div className="space-y-3.5 reveal-1">
             <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
               <Utensils className="w-5 h-5 text-[#FF5E1A]" />
               Meal & Prayer Match
@@ -1094,7 +1134,7 @@ export default function App() {
 
             <form
               onSubmit={handleCreateMealRequest}
-              className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3"
+              className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3 reveal-2"
             >
               <select
                 value={selectedMealSlot}
@@ -1119,20 +1159,21 @@ export default function App() {
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#FF5E1A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md"
+                className="w-full py-2.5 rounded-xl bg-[#FF5E1A] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md active:scale-[0.98] transition"
               >
                 <Plus className="w-4 h-4" /> Invite a Companion
               </button>
             </form>
 
             <div className="space-y-2.5">
-              {mealRequests.map((item) => {
+              {mealRequests.map((item, idx) => {
                 const isMatched = Boolean(item.partnerName);
                 const isMine = item.hostPhone === currentUser["Phone Number"];
                 return (
                   <div
                     key={item.id}
-                    className="p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-center justify-between gap-3"
+                    style={{ animationDelay: `${Math.min(idx * 55, 350)}ms` }}
+                    className="p-4 rounded-2xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white flex items-center justify-between gap-3 reveal-1"
                   >
                     <div>
                       <span className="text-[10px] font-extrabold uppercase text-[#FF5E1A]">
@@ -1156,7 +1197,7 @@ export default function App() {
                     {!isMatched && !isMine && (
                       <button
                         onClick={() => handleJoinMeal(item)}
-                        className="px-3.5 py-2 rounded-xl bg-[#2C3038] text-white text-xs font-extrabold shrink-0"
+                        className="px-3.5 py-2 rounded-xl bg-[#2C3038] text-white text-xs font-extrabold shrink-0 active:scale-95 transition"
                       >
                         Join
                       </button>
@@ -1168,14 +1209,15 @@ export default function App() {
           </div>
         )}
 
+        {/* TAB 6: ADMIN PANEL */}
         {activeTab === "admin" && isAdmin && (
-          <div className="space-y-4">
+          <div className="space-y-4 reveal-1">
             <h2 className="text-lg font-black text-[#2C3038] flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-[#FF5E1A]" />
               Admin Control Center
             </h2>
 
-            <div className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3">
+            <div className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3 reveal-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-extrabold uppercase text-[#2C3038]/70 flex items-center gap-1.5">
                   <Trophy className="w-4 h-4 text-[#FF5E1A]" />
@@ -1270,7 +1312,7 @@ export default function App() {
 
             <form
               onSubmit={handlePostAnnouncement}
-              className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3"
+              className="p-4 rounded-3xl bg-[#F4F6F9] shadow-[6px_6px_14px_#d8dde6,-6px_-6px_14px_#ffffff] border border-white space-y-3 reveal-3"
             >
               <label className="text-xs font-extrabold uppercase text-[#2C3038]/70">
                 Broadcast Announcement Alert
@@ -1290,7 +1332,7 @@ export default function App() {
               </button>
             </form>
 
-            <div className="space-y-2">
+            <div className="space-y-2 reveal-3">
               <h3 className="text-xs font-extrabold uppercase text-[#2C3038]/60">
                 Active Alerts ({announcements.length})
               </h3>
@@ -1310,7 +1352,7 @@ export default function App() {
               ))}
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#2C3038] text-white flex items-center justify-between">
+            <div className="p-4 rounded-2xl bg-[#2C3038] text-white flex items-center justify-between reveal-3">
               <span className="text-xs font-bold">Total Synced Attendees</span>
               <span className="text-lg font-black text-[#FF5E1A]">
                 {attendees.length}
@@ -1324,7 +1366,7 @@ export default function App() {
         <div className="max-w-md mx-auto flex items-center justify-around">
           <button
             onClick={() => setActiveTab("pass")}
-            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 ${
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 transition-transform active:scale-90 ${
               activeTab === "pass" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
@@ -1334,7 +1376,7 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab("alerts")}
-            className={`relative flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 ${
+            className={`relative flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 transition-transform active:scale-90 ${
               activeTab === "alerts" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
@@ -1351,7 +1393,7 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab("schedule")}
-            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 ${
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 transition-transform active:scale-90 ${
               activeTab === "schedule" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
@@ -1361,7 +1403,7 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab("songs")}
-            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 ${
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 transition-transform active:scale-90 ${
               activeTab === "songs" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
@@ -1371,7 +1413,7 @@ export default function App() {
 
           <button
             onClick={() => setActiveTab("connect")}
-            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 ${
+            className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 transition-transform active:scale-90 ${
               activeTab === "connect" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
             }`}
           >
@@ -1382,7 +1424,7 @@ export default function App() {
           {isAdmin && (
             <button
               onClick={() => setActiveTab("admin")}
-              className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 ${
+              className={`flex flex-col items-center gap-0.5 text-[10px] font-extrabold px-2 py-1 transition-transform active:scale-90 ${
                 activeTab === "admin" ? "text-[#FF5E1A]" : "text-[#2C3038]/50"
               }`}
             >
