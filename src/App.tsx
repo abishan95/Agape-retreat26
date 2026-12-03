@@ -53,24 +53,20 @@ const USERS: Record<string, UserProfile> = {
 };
 
 export default function App() {
-  // PWA Install State
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [showIosGuide, setShowIosGuide] = useState(false);
 
-  // Navigation & Auth State
   const [screen, setScreen] = useState<'welcome' | 'login' | 'app'>('welcome');
   const [phoneInput, setPhoneInput] = useState('');
   const [user, setUser] = useState<UserProfile | null>(null);
   const [activeTab, setActiveTab] = useState<'home' | 'schedules' | 'songs' | 'connects' | 'chat'>('home');
   const [boardingMode, setBoardingMode] = useState<'onboarding' | 'return'>('onboarding');
 
-  // Meal Connects State
   const [meals, setMeals] = useState({ breakfast: '', lunch: '', dinner: '' });
   const [editingMeal, setEditingMeal] = useState<'breakfast' | 'lunch' | 'dinner' | null>(null);
   const [mealDraft, setMealDraft] = useState('');
 
-  // Group Chat State
   const [chatInput, setChatInput] = useState('');
   const [messages, setMessages] = useState([
     { id: 1, sender: 'Bro. Samuel Raj', time: '06:15 AM', text: 'Bus 1 has departed Koyambedu! Safe journey everyone 🙏', mine: false },
@@ -84,9 +80,7 @@ export default function App() {
     setTimeout(() => setToast(null), 2800);
   };
 
-  // Dynamic PWA Manifest + 1-Click Install Prompt Setup
   useEffect(() => {
-    // Inject SVG Icon & Manifest dynamically so 1-click install works even without extra public files
     const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#1F242D"/><path d="M256 96c-48 68-112 118-112 192 0 64 50 116 112 116s112-52 112-116c0-42-24-82-56-114-6 26-22 44-42 44-22 0-38-18-38-42 0-28 14-56 24-80z" fill="#E05A3B"/><circle cx="256" cy="316" r="34" fill="#F8FAFC"/></svg>`;
     const iconDataUrl = `data:image/svg+xml;base64,${btoa(svgIcon)}`;
 
@@ -110,7 +104,6 @@ export default function App() {
       document.head.appendChild(link);
     }
 
-    // Check if opened directly from installed Home Screen app
     const standalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as any).standalone === true;
@@ -119,7 +112,6 @@ export default function App() {
       setScreen('login');
     }
 
-    // Restore saved login session
     const savedPhone = localStorage.getItem('agape_user_phone');
     if (savedPhone && USERS[savedPhone]) {
       const found = USERS[savedPhone];
@@ -148,7 +140,6 @@ export default function App() {
     };
   }, []);
 
-  // 1-Click Install Handler
   const handleInstallClick = async () => {
     if (deferredPrompt) {
       deferredPrompt.prompt();
@@ -216,9 +207,6 @@ export default function App() {
     setChatInput('');
   };
 
-  // =========================================================================
-  // 1. WELCOME PAGE (Install App vs Continue with Web Browser)
-  // =========================================================================
   if (screen === 'welcome') {
     return (
       <div style={styles.centerScreen}>
@@ -264,9 +252,6 @@ export default function App() {
     );
   }
 
-  // =========================================================================
-  // 2. LOGIN PAGE (Animated Logo + Mobile Number Sign In)
-  // =========================================================================
   if (screen === 'login') {
     return (
       <div style={styles.centerScreen}>
@@ -319,14 +304,10 @@ export default function App() {
     );
   }
 
-  // =========================================================================
-  // 3. MAIN APP SHELL
-  // =========================================================================
   if (!user) return null;
 
   return (
     <div style={styles.appShell}>
-      {/* TOP HEADER: Left = Welcome + User Name | Right = Retreat Info */}
       <header style={styles.topHeader}>
         <div>
           <span style={{ fontSize: '10px', fontWeight: 800, color: '#E05A3B', letterSpacing: '1px' }}>
@@ -349,11 +330,8 @@ export default function App() {
       </header>
 
       <main style={styles.mainBody}>
-        {/* ==================== TAB 1: HOME ==================== */}
         {activeTab === 'home' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            
-            {/* BIG COMPONENT 1: ROOM, BUS, BOARDING POINT & BUS LEADER */}
             <section className="neuro-card">
               <div style={styles.cardHeaderRow}>
                 <span style={styles.cardTag}>TRAVEL & STAY PASS</span>
@@ -403,7 +381,6 @@ export default function App() {
               </div>
             </section>
 
-            {/* BIG COMPONENT 2: LATEST ANNOUNCEMENTS */}
             <section className="neuro-card" style={{ borderLeft: '4px solid #C84B31' }}>
               <div style={styles.cardHeaderRow}>
                 <span style={styles.cardTag}>LATEST ANNOUNCEMENTS</span>
@@ -433,7 +410,6 @@ export default function App() {
               </div>
             </section>
 
-            {/* BIG COMPONENT 3: TODAY'S MEAL CONNECTS BAR */}
             <section className="neuro-card">
               <div style={styles.cardHeaderRow}>
                 <span style={styles.cardTag}>TODAY'S MEAL CONNECTS</span>
@@ -465,7 +441,6 @@ export default function App() {
           </div>
         )}
 
-        {/* ==================== TAB 2: SCHEDULES ==================== */}
         {activeTab === 'schedules' && (
           <div className="neuro-card">
             <span style={styles.cardTag}>FULL RETREAT ITINERARY</span>
@@ -484,4 +459,299 @@ export default function App() {
                   <span style={styles.timePill}>{item.time}</span>
                   <div>
                     <div style={{ fontSize: '13px', fontWeight: 700, color: '#F8FAFC' }}>{item.title}</div>
-                    <div style={{ fontSize: '11px', color: '#CBD5E1' }}>{item.loc}</div
+                    <div style={{ fontSize: '11px', color: '#CBD5E1' }}>{item.loc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'songs' && (
+          <div className="neuro-card">
+            <span style={styles.cardTag}>WORSHIP SONGBOOK</span>
+            <h2 style={styles.pageTitle}>Songs</h2>
+            <p style={styles.pageSub}>Tamil & English retreat worship lyrics</p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '14px' }}>
+              {[
+                { num: '01', title: 'En Yesuvae En Thunai', lang: 'Tamil' },
+                { num: '02', title: 'Um Kirupai Pothum', lang: 'Tamil' },
+                { num: '03', title: 'Great Are You Lord', lang: 'English' },
+                { num: '04', title: 'Goodness of God', lang: 'English' },
+              ].map((song) => (
+                <div key={song.num} style={{ ...styles.noturnoRow, justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 800, color: '#E05A3B' }}>{song.num}</span>
+                    <strong style={{ fontSize: '13px', color: '#F8FAFC' }}>{song.title}</strong>
+                  </div>
+                  <span style={styles.langBadge}>{song.lang}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'connects' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="neuro-card">
+              <span style={styles.cardTag}>FELLOWSHIP TABLE</span>
+              <h2 style={styles.pageTitle}>Meal Connects</h2>
+              <p style={styles.pageSub}>Fix or update who you are dining with today</p>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '14px' }}>
+                {(['breakfast', 'lunch', 'dinner'] as const).map((mealKey) => (
+                  <div key={mealKey} style={{ ...styles.noturnoRow, justifyContent: 'space-between' }}>
+                    <div>
+                      <div style={{ fontSize: '10px', fontWeight: 800, color: '#E05A3B', textTransform: 'uppercase' }}>
+                        {mealKey}
+                      </div>
+                      <div style={{ fontSize: '14px', fontWeight: 700, color: '#F8FAFC', marginTop: '2px' }}>
+                        {meals[mealKey] || 'Tap to assign companion'}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setEditingMeal(mealKey);
+                        setMealDraft(meals[mealKey]);
+                      }}
+                      style={styles.fixBtn}
+                    >
+                      Fix Name
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {editingMeal && (
+                <div style={{ marginTop: '14px', padding: '12px', background: '#DFE3EA', borderRadius: '16px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 800, color: '#1F242D', marginBottom: '6px', textTransform: 'uppercase' }}>
+                    Set {editingMeal} Companion
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input
+                      type="text"
+                      value={mealDraft}
+                      onChange={(e) => setMealDraft(e.target.value)}
+                      placeholder="Enter friend's name"
+                      className="noturno-input"
+                      style={{ padding: '10px 12px', fontSize: '13px' }}
+                    />
+                    <button onClick={saveMealCompanion} className="btn-vulcanico" style={{ width: 'auto', padding: '10px 16px' }}>
+                      Save
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="neuro-card">
+              <span style={styles.cardTag}>PRAYER PARTNER</span>
+              <h2 style={styles.pageTitle}>Prayer Connects</h2>
+              <div style={{ ...styles.noturnoTile, marginTop: '12px' }}>
+                <span style={styles.tileLabel}>ASSIGNED PRAYER PARTNER</span>
+                <div style={{ fontSize: '18px', fontWeight: 800, color: '#E05A3B', margin: '4px 0' }}>
+                  🙏 {user.prayer_partner}
+                </div>
+                <p style={{ fontSize: '12px', color: '#CBD5E1', margin: 0 }}>
+                  Pray together each morning and share one prayer request before lights out.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'chat' && (
+          <div className="neuro-card" style={{ display: 'flex', flexDirection: 'column', minHeight: '62vh' }}>
+            <div style={styles.cardHeaderRow}>
+              <div>
+                <span style={styles.cardTag}>RETREAT COMMUNITY</span>
+                <h2 style={styles.pageTitle}>Group Chat</h2>
+              </div>
+              <span style={styles.liveBadge}>● ONLINE</span>
+            </div>
+
+            <div style={styles.chatFeed}>
+              {messages.map((m) => (
+                <div
+                  key={m.id}
+                  style={{
+                    alignSelf: m.mine ? 'flex-end' : 'flex-start',
+                    background: m.mine ? '#C84B31' : '#282F3B',
+                    color: '#F8FAFC',
+                    padding: '10px 14px',
+                    borderRadius: '18px',
+                    maxWidth: '82%',
+                  }}
+                >
+                  <div style={{ fontSize: '10px', fontWeight: 700, opacity: 0.85, marginBottom: '2px' }}>
+                    {m.sender} • {m.time}
+                  </div>
+                  <div style={{ fontSize: '13px', lineHeight: 1.4 }}>{m.text}</div>
+                </div>
+              ))}
+            </div>
+
+            <form onSubmit={sendMessage} style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+              <input
+                type="text"
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                placeholder="Message everyone..."
+                className="noturno-input"
+                style={{ padding: '12px 14px', fontSize: '13px' }}
+              />
+              <button type="submit" className="btn-vulcanico" style={{ width: 'auto', padding: '0 18px' }}>
+                Send
+              </button>
+            </form>
+          </div>
+        )}
+      </main>
+
+      <nav style={styles.bottomNav}>
+        {[
+          { id: 'home', icon: '🏠', label: 'Home' },
+          { id: 'schedules', icon: '📅', label: 'Schedules' },
+          { id: 'songs', icon: '🎵', label: 'Songs' },
+          { id: 'connects', icon: '🤝', label: 'Connects' },
+          { id: 'chat', icon: '💬', label: 'Chat' },
+        ].map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              style={active ? styles.navBtnActive : styles.navBtn}
+            >
+              <span style={{ fontSize: '17px' }}>{tab.icon}</span>
+              <span style={{ fontSize: '10px', marginTop: '3px', fontWeight: active ? 800 : 600 }}>
+                {tab.label}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {toast && <div style={styles.toast}>{toast}</div>}
+    </div>
+  );
+}
+
+const globalCss = `
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #E5E7EB;
+  color: #1F242D;
+}
+
+.neuro-card {
+  background: #ECEEF2;
+  border-radius: 26px;
+  padding: 18px;
+  box-shadow: 7px 7px 16px rgba(156, 163, 175, 0.45), -7px -7px 16px rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.btn-vulcanico {
+  width: 100%;
+  padding: 15px 18px;
+  border-radius: 16px;
+  border: none;
+  background: linear-gradient(135deg, #E05A3B 0%, #C84B31 100%);
+  color: #F8FAFC;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 4px 6px 14px rgba(31, 36, 45, 0.25);
+  transition: transform 0.15s ease;
+}
+.btn-vulcanico:active { transform: scale(0.98); }
+
+.btn-silver-outline {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 16px;
+  border: 1.5px solid #1F242D;
+  background: transparent;
+  color: #1F242D;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.noturno-input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #1F242D;
+  color: #F8FAFC;
+  font-size: 14px;
+  outline: none;
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(224, 90, 59, 0.45); }
+  70% { transform: scale(1.03); box-shadow: 0 0 0 14px rgba(224, 90, 59, 0); }
+  100% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(224, 90, 59, 0); }
+}
+
+.animated-logo-ring {
+  border-radius: 26px;
+  animation: pulseRing 2.4s infinite ease-in-out;
+}
+`;
+
+if (typeof document !== 'undefined') {
+  const s = document.createElement('style');
+  s.innerHTML = globalCss;
+  document.head.appendChild(s);
+}
+
+const styles: Record<string, React.CSSProperties> = {
+  centerScreen: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', backgroundColor: '#E5E7EB' },
+  welcomeWrap: { width: '100%', maxWidth: '390px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' },
+  logoBadge: { width: '74px', height: '74px', borderRadius: '24px', backgroundColor: '#1F242D', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '6px 8px 18px rgba(31, 36, 45, 0.3)' },
+  eyebrow: { fontSize: '10px', fontWeight: 800, color: '#C84B31', letterSpacing: '1.5px' },
+  heroTitle: { fontSize: '24px', fontWeight: 800, color: '#1F242D', margin: '6px 0 8px 0' },
+  heroSubtitle: { fontSize: '13px', color: '#4B5563', lineHeight: 1.5, margin: 0 },
+  iosNote: { marginTop: '14px', padding: '10px 12px', borderRadius: '12px', backgroundColor: '#1F242D', color: '#F8FAFC', fontSize: '11px', lineHeight: 1.45 },
+  linkBack: { background: 'none', border: 'none', color: '#4B5563', fontSize: '12px', fontWeight: 700, cursor: 'pointer', padding: 0 },
+  inputLabel: { display: 'block', fontSize: '10px', fontWeight: 800, color: '#4B5563', letterSpacing: '0.8px', marginBottom: '6px' },
+  appShell: { minHeight: '100vh', backgroundColor: '#E5E7EB', paddingBottom: '105px' },
+  topHeader: { position: 'sticky', top: 0, zIndex: 50, backgroundColor: '#1F242D', padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: '0 4px 14px rgba(31, 36, 45, 0.25)' },
+  headerRightCard: { display: 'flex', alignItems: 'center', gap: '10px', backgroundColor: '#282F3B', padding: '6px 10px 6px 12px', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.08)' },
+  logoutIconBtn: { background: 'rgba(224, 90, 59, 0.2)', border: '1px solid rgba(224, 90, 59, 0.45)', color: '#FCA5A5', width: '28px', height: '28px', borderRadius: '10px', cursor: 'pointer', fontSize: '12px', fontWeight: 800 },
+  mainBody: { maxWidth: '450px', margin: '0 auto', padding: '18px 16px' },
+  cardHeaderRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' },
+  cardTag: { fontSize: '10px', fontWeight: 800, color: '#C84B31', letterSpacing: '1px' },
+  verifiedPill: { fontSize: '9px', fontWeight: 800, color: '#F8FAFC', backgroundColor: '#1F242D', padding: '4px 8px', borderRadius: '8px' },
+  liveBadge: { fontSize: '9px', fontWeight: 800, color: '#C84B31', backgroundColor: 'rgba(200, 75, 49, 0.14)', padding: '4px 8px', borderRadius: '8px' },
+  twoColGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' },
+  threeColGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' },
+  noturnoTile: { backgroundColor: '#282F3B', padding: '12px 14px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.06)' },
+  tileLabel: { display: 'block', fontSize: '9px', fontWeight: 800, color: '#CBD5E1', letterSpacing: '0.6px', marginBottom: '4px' },
+  tileValue: { fontSize: '16px', fontWeight: 800, color: '#F8FAFC' },
+  miniToggle: { padding: '4px 8px', borderRadius: '8px', border: 'none', backgroundColor: 'rgba(255,255,255,0.08)', color: '#CBD5E1', fontSize: '10px', fontWeight: 700, cursor: 'pointer' },
+  miniToggleActive: { padding: '4px 8px', borderRadius: '8px', border: 'none', backgroundColor: '#C84B31', color: '#F8FAFC', fontSize: '10px', fontWeight: 800, cursor: 'pointer' },
+  announcementItem: { backgroundColor: '#E3E6EC', padding: '11px 13px', borderRadius: '14px' },
+  editLinkBtn: { background: 'none', border: 'none', color: '#C84B31', fontSize: '11px', fontWeight: 800, cursor: 'pointer', padding: 0 },
+  mealSlotCard: { backgroundColor: '#282F3B', padding: '12px 6px', borderRadius: '16px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', cursor: 'pointer' },
+  mealSlotLabel: { fontSize: '8.5px', fontWeight: 800, color: '#CBD5E1', letterSpacing: '0.5px', marginTop: '4px' },
+  mealSlotName: { fontSize: '11px', fontWeight: 700, color: '#F8FAFC', marginTop: '3px', wordBreak: 'break-word' },
+  pageTitle: { fontSize: '20px', fontWeight: 800, color: '#1F242D', margin: '2px 0' },
+  pageSub: { fontSize: '12px', color: '#4B5563', margin: 0 },
+  noturnoRow: { backgroundColor: '#282F3B', padding: '12px 14px', borderRadius: '16px', display: 'flex', alignItems: 'center', gap: '12px' },
+  timePill: { backgroundColor: '#C84B31', color: '#F8FAFC', fontSize: '10px', fontWeight: 800, padding: '5px 8px', borderRadius: '10px', whiteSpace: 'nowrap' },
+  langBadge: { fontSize: '10px', fontWeight: 700, color: '#CBD5E1', backgroundColor: 'rgba(255,255,255,0.08)', padding: '4px 8px', borderRadius: '8px' },
+  fixBtn: { backgroundColor: '#C84B31', color: '#F8FAFC', border: 'none', borderRadius: '10px', padding: '7px 11px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' },
+  chatFeed: { flex: 1, display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px', maxHeight: '42vh', overflowY: 'auto', paddingRight: '4px' },
+  bottomNav: { position: 'fixed', bottom: '16px', left: '50%', transform: 'translateX(-50%)', width: 'calc(100% - 24px)', maxWidth: '430px', backgroundColor: '#1F242D', borderRadius: '26px', padding: '10px 8px', display: 'flex', justifyContent: 'space-around', alignItems: 'center', boxShadow: '0 10px 25px rgba(31, 36, 45, 0.38)', zIndex: 100 },
+  navBtn: { background: 'none', border: 'none', color: '#94A3B8', display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, cursor: 'pointer', padding: '2px 0' },
+  navBtnActive: { background: 'none', border: 'none', color: '#E05A3B', display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, cursor: 'pointer', padding: '2px 0' },
+  toast: { position: 'fixed', bottom: '92px', left: '50%', transform: 'translateX(-50%)', backgroundColor: '#1F242D', color: '#F8FAFC', border: '1px solid #E05A3B', padding: '10px 18px', borderRadius: '18px', fontSize: '12px', fontWeight: 700, zIndex: 200, whiteSpace: 'nowrap' },
+};
